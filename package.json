@@ -7,6 +7,7 @@
     "sync-engine": "node scripts/sync-engine.mjs",
     "dev": "npm run sync-engine && vite",
     "build": "npm run sync-engine && tsc --noEmit && vite build",
+    "shafa": "node scripts/shafa.mjs",
     "test": "npm run sync-engine && vitest run"
   },
   "dependencies": {
