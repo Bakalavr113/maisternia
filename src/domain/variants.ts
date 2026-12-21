@@ -5,7 +5,7 @@ interface Plan { id: string; name: string; why: string; secs: string[] }
 const rep = (a: string[], n: number) => Array.from({ length: Math.max(0, n) }, (_, i) => a[i % a.length]);
 /** Кількість секцій від ширини: дверям зручно 500–600 мм. */
 export function plans(nW: number): Plan[] {
-  const W = nW - 10, n = Math.min(12, Math.max(1, Math.round(W / 580))), P: Plan[] = [], add = (id: string, name: string, why: string, secs: string[]) => { if (secs.length && secs.length <= 12) P.push({ id, name, why, secs }) };
+  const W = nW - 10, n = Math.min(12, Math.max(1, Math.round(W / 580), Math.ceil((W + 30) / 660))), P: Plan[] = [], add = (id: string, name: string, why: string, secs: string[]) => { if (secs.length && secs.length <= 12) P.push({ id, name, why, secs }) };
   add('bal', 'Збалансована', 'Довге вішання, шухляди й полиці: класика для спальні.', n === 1 ? ['drawers'] : n === 2 ? ['long', 'shelves'] : ['long', 'drawers', ...rep(['shelves', 'shortsh'], n - 2)]);
   add('hang', 'Максимум вішання', 'Для верхнього одягу й суконь: майже все під плічка.', n === 1 ? ['long'] : [...rep(['long'], n - 1), 'shortsh']);
   add('shelf', 'Багато полиць', 'Для складеного одягу й білизни: одна секція вішання, решта полиці.', n === 1 ? ['shelves'] : ['long', ...rep(['shelves'], n - 1)]);
