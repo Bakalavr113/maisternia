@@ -1,0 +1,33 @@
+name: Перевірка
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pytest
+      - run: npm ci
+      - name: Модульні тести й опції
+        run: npm test
+      - name: Хуки
+        run: npm run test:hooks
+      - name: Незалежна перевірка, 150 випадкових шаф
+        run: npm run test:validator
+      - name: Збірка
+        run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Екрани в браузері
+        run: npm run test:e2e
+      - name: Плагін
+        run: npm run plugin
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: maisternia, path: "dist/index.html\ndist-plugin/*.plugin\n.test-out/e2e", if-no-files-found: ignore }

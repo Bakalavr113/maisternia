@@ -1,4 +1,15 @@
 {
-  "permissions": { "allow": ["Bash(npm run -s shafa:*)", "Bash(npm test:*)", "Bash(npm run build:*)"] },
-  "hooks": { "PreToolUse": [{ "matcher": "Edit|Write|MultiEdit", "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hook-vyrib.mjs\"" }] }] }
+  "permissions": {
+    "allow": ["Bash(npm run -s shafa:*)", "Bash(npm test:*)", "Bash(npm run build:*)", "Bash(npm run test:*)", "Bash(npm run check:*)", "Bash(npm run plugin:*)", "Bash(npx playwright test:*)", "Bash(npx tsc --noEmit:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)"],
+    "deny": ["Read(./.env)", "Read(./.env.local)"]
+  },
+  "hooks": {
+    "PreToolUse": [{ "matcher": "Edit|Write|MultiEdit", "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hook-pre.mjs\"" }] }],
+    "PostToolUse": [{ "matcher": "Edit|Write|MultiEdit", "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hook-post.mjs\"", "timeout": 60 }] }]
+  },
+  "extraKnownMarketplaces": {
+    "maisternia": { "source": { "source": "directory", "path": "./" } },
+    "superpowers-marketplace": { "source": { "source": "github", "repo": "obra/superpowers-marketplace" } }
+  },
+  "enabledPlugins": { "shafy-pid-viyar@maisternia": true, "superpowers@superpowers-marketplace": true }
 }

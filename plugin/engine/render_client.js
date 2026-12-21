@@ -1,0 +1,20 @@
+// Аркуш для замовника «Що влазить» під телефон. node render_client.js проєкт.result.json вихід.html [--title "Назва"] [--pdf вихід.pdf]
+'use strict';
+const fs=require('fs'),path=require('path'),{execFileSync,spawnSync}=require('child_process'),V=require('./closet-view.js');
+const a=process.argv.slice(2),opt={},pos=[];while(a.length){const x=a.shift();x.startsWith('--')?opt[x.slice(2)]=a.shift():pos.push(x)}
+const r=JSON.parse(fs.readFileSync(pos[0],'utf8')),e=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const font=fs.readFileSync(path.join(__dirname,'draft-font.css'),'utf8'),g=r.geometry;
+const NM={white:'білий',cash:'кашемір',graph:'графіт',olive:'оливковий',oak:'дуб світлий',walnut:'горіх'},c=r.config;
+const doors=r.overlay?`${r.overlay.n} накладні двері купе, ${e(r.overlay.name)}`:r.sliding?`${r.sliding.mods.reduce((q,m)=>q+m.n,0)} двері купе, ${e(r.sliding.name)}`:r.doors.length?`${r.doors.length} розпашні двері, ${c.open==='push'?'відкриваються натисканням':'з ручками'}${r.doors.some(d=>d.fill)?`, ${r.doors.filter(d=>d.fill).length} зі склом або дзеркалом у рамці`:''}`:'без дверей';
+const facts=[['Розмір',`${Math.round(g.W/10)} × ${Math.round((g.PL+g.H+(g.F||0)+(g.top_rise||0))/10)} × ${Math.round((r.overlay?r.overlay.total_depth:g.D)/10)} см`],['Двері',doors],['Петлі',r.hinge&&r.doors.length?`${e(r.hinge.name)}: ${e(r.hinge.use)}`:null],['Корпус',NM[c.decC]],['Фасади',NM[c.decF]]].filter(x=>x[1]);
+const css=`:root{color-scheme:only light}*{box-sizing:border-box;margin:0;padding:0}html{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font:500 19px/1.4 Draft,'Advent Pro',Arial,sans-serif;color:#1c1c1c;background:#fff;max-width:980px;margin:0 auto;padding:22px 14px 40px}svg{display:block;width:100%;height:auto}
+h1{font-size:38px;line-height:1.05;font-weight:600}h2{font-size:27px;line-height:1.1;font-weight:600;margin-bottom:10px}header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 24px;border-bottom:2px solid #1c1c1c;padding-bottom:10px;margin-bottom:18px}header p{font-size:18px}
+.n{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-top:20px;border:solid #1c1c1c;border-width:1px 0 0 1px}.n div{border:solid #1c1c1c;border-width:0 1px 1px 0;padding:8px 12px 10px;line-height:1.15}.n b{display:block;font-size:42px;line-height:1;font-weight:600}
+.secs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:34px 28px;margin-top:38px}dl{border:solid #1c1c1c;border-width:1px 1px 0;margin-top:34px}dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);border-bottom:1px solid #1c1c1c}dt,dd{padding:7px 12px}dt{border-right:1px solid #1c1c1c}dd{font-weight:600}small{display:block;font-size:15px;color:#555;margin-top:12px}
+@page{size:105mm 187mm;margin:6mm}@media print{body{max-width:none;padding:0;font-size:15px}.secs{display:block;margin:0}.sec,dl{break-before:page}.sec svg{max-height:160mm}h1{font-size:28px}.n b{font-size:32px}.n{grid-template-columns:1fr 1fr}}`;
+const html=`<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(opt.title||'Шафа')}: що влазить</title><style>${font}${css}</style></head><body>
+<header><h1>${e(opt.title||'Шафа')}</h1><p>розгортка з наповненням</p></header>${V.overview(r)}<div class="n">${V.totals(r).map(([n,t])=>`<div><b>${n}</b>${t}</div>`).join('')}</div>
+<div class="secs">${r.sections.map((_,k)=>`<section class="sec"><h2>Секція ${k+1}</h2>${V.section(r,k)}</section>`).join('')}</div>
+<dl>${facts.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><small>${V.NOTE}</small></body></html>`;
+fs.writeFileSync(pos[1],html);
+if(opt.pdf){const ch=['google-chrome','chromium','chromium-browser'].find(x=>spawnSync('which',[x]).status===0);if(!ch)console.log('PDF: немає Chrome — збережіть через друк у браузері.');else{execFileSync(ch,['--headless','--no-sandbox','--disable-gpu','--no-pdf-header-footer','--print-to-pdf='+opt.pdf,'file://'+path.resolve(pos[1])],{stdio:'ignore'});console.log('PDF:',opt.pdf)}}

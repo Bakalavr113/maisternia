@@ -1,0 +1,7 @@
+{
+  "name": "maisternia",
+  "owner": { "name": "Bakalavr113" },
+  "plugins": [
+    { "name": "shafy-pid-viyar", "source": "./plugin", "description": "Проєктування шаф під порізку у ВіЯрі: рушій, перевірка, гайд, кошторис." }
+  ]
+}

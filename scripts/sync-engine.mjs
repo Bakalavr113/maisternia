@@ -1,8 +1,8 @@
-// Збирає рушій плагіна в один модуль для React. Джерело правди — папка engine плагіна, тут формул немає.
+// Збирає рушій плагіна в один модуль для React. Джерело правди — папка plugin/engine плагіна, тут формул немає.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const src = [process.env.SHAFY_ENGINE, path.join(here, '../../plugin/engine'), path.join(here, '../engine-src')].find(p => p && fs.existsSync(path.join(p, 'shafa-engine.js')));
-if (!src) { console.error('Не знайдено рушій: покладіть engine плагіна в engine-src або задайте SHAFY_ENGINE'); process.exit(1); }
+const src = [process.env.SHAFY_ENGINE, path.join(here, '../plugin/engine')].find(p => p && fs.existsSync(path.join(p, 'shafa-engine.js')));
+if (!src) { console.error('Не знайдено рушій: папка plugin/engine або задайте SHAFY_ENGINE'); process.exit(1); }
 const mods = ['led', 'walls', 'extras', 'cutting', 'systems', 'shafa-engine', 'scene', 'entourage', 'closet-view'];
 const body = mods.map(m => `'./${m}.js':function(module,exports,require,window){${fs.readFileSync(path.join(src, m + '.js'), 'utf8').replace(/^#!.*\n/, '')}\n}`).join(',\n');
 const out = `// ЗГЕНЕРОВАНО scripts/sync-engine.mjs — не редагувати
