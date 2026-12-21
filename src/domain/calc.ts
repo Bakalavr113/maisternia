@@ -1,10 +1,17 @@
-import { shafa } from '../engine/engine.gen.js'; import { drill, kit } from './kit'; import type { CatalogItem, Config, CustomSection, Item } from './types'; import { uid } from './types';
+import { extras as XT, shafa } from '../engine/engine.gen.js'; import { drill, kit } from './kit'; import type { CatalogItem, Config, CustomSection, Item } from './types'; import { uid } from './types';
 export const T = 18;
+/** Пилка ВіЯру 5,5 мм + фуга 0,5 мм з двох сторін під крайку (vp.viyar.ua, виробничі обмеження). */
+export const KERF = 6.5;
+/** Найдовша деталь з листа 2800: мінус обпил 10+10, пилка 5,5 і фуга 0,5. */
+export const MAX_L = 2774;
+export const pushOf = (it: Item) => it.pushId || 'p-137363';
+/** Без ручок шухляду за дверима відкривають натисканням. */
+export const slideOf = (it: Item) => it.slideId || (it.config.open === 'push' ? 's-p2o500' : 's-96073');
 export const SECTION: [string, string][] = [['long', 'Довге вішання'], ['shortsh', 'Вішання й полиці'], ['drawers', 'Вішання й 2 шухляди'], ['shelves', 'Полиці'], ['trousers', 'Брючниця'], ['shoes', 'Рамки для взуття'], ['basket', 'Кошик для білизни'], ['iron', 'Прасувальна дошка'], ['lift', 'Гардеробний ліфт'], ['glass', 'Скляні полиці'], ['custom', 'Своє наповнення']];
 export const HINGES = shafa.HINGES as Record<string, { name: string; full: number | null; h: number | null; angle: number; soft: boolean; spring: boolean; lvl: string; use: string }>;
 export function newItem(type: string, n: number, config: Partial<Config> = {}): Item {
   return { id: uid(), type, code: 'Ш' + n, name: 'Шафа', body: 'b-Sw-8685SM', front: 'b-Eg-U702ST9', handle: { itemId: 'h-191333', type: 'bar', cc: 160 }, extras: [], drillBy: 'viyar', articlesOk: false, label: { w: 43, h: 25 },
-    config: { nW: 1800, nH: 2600, nD: 620, nS: 3, secs: ['long', 'drawers', 'shelves'], doors: '1', open: 'push', hinge: 'sensys_push', toFloor: true, sidesF: true, base: 'sides', topF: 90, lvl: '1', coef: 1.8, asm: 12, usd: 45.22, pH: 700, kerf: 4, ...config },
+    config: { nW: 1800, nH: 2600, nD: 620, nS: 3, secs: ['long', 'drawers', 'shelves'], doors: '1', open: 'push', hinge: 'sensys_push', toFloor: true, sidesF: true, base: 'sides', topF: 90, lvl: '1', coef: 1.8, asm: 12, usd: 45.22, pH: 700, kerf: KERF, ...config },
     measure: { walls: [{ h: 100, left: null, right: null }, { h: 1300, left: null, right: null }, { h: 2500, left: null, right: null }], heights: [null, null, null], depths: [null, null], gap: 0, sockets: [] }, photos: [], rev: 1, printed: {}, history: [], pos: -1 };
 }
 export interface Line { name: string; amount: string; uah: number }
@@ -17,16 +24,24 @@ export function specOf(it: Item, cat: CatalogItem[]) {
   Object.assign(c, { decC: B ? B.id : 'white', decF: F ? F.id : 'cash', pC: B?.price ?? 3300, pF: F?.price ?? 3300 });
   if (it.drillBy === 'self') Object.assign(c, { sDrill: 0, sCup: 0 });
   if (c.doors === '1') { const ok = c.hinge && HINGES[c.hinge] && HINGES[c.hinge].spring === (c.open === 'handle'); if (!ok) c.hinge = c.open === 'handle' ? 'sensys_soft' : 'sensys_push' } else delete c.hinge;
-  if (c.open === 'handle' && H?.price != null) c.hwPrices = { ...(c.hwPrices as object || {}), handle: H.price };
+  if (!c.kerf || +c.kerf < KERF) c.kerf = KERF; // старі проєкти мали 4 мм
+  const pr = (id: string) => cat.find(x => x.id === id)?.price ?? undefined, clean = (o: Record<string, number | undefined>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
+  c.hwPrices = { ...clean({ handle: H?.price ?? undefined, push: pr(pushOf(it)), slide: pr(slideOf(it)), rail: pr('o-rail'), holder: pr('o-holder'), conf: pr('o-conf'), cap: pr('o-cap'), pin: pr('o-pin'), leg: pr('o-leg') }), ...(c.hwPrices as object || {}) };
+  c.conPrices = clean({ 'Шуруп 4×16': pr('o-screw16'), 'Шуруп 4×30': pr('o-screw30') }); c.doorKgM2 = 12.6;
+  const used = [it.body, it.front, it.handle.itemId, pushOf(it), slideOf(it), ...['rail', 'holder', 'conf', 'cap', 'pin', 'leg', 'screw16', 'screw30'].map(x => 'o-' + x)].map(id => cat.find(x => x.id === id)).filter((x): x is CatalogItem => !!x?.url);
   const so = it.measure.sockets.filter(s => s.w > 0); if (so.length) c.obstacles = so.map(s => ({ ...s }));
-  return { name: it.name, config: c, status: 'draft', assemble_upright: !!c.upright, prices_checked: B?.checked, materials: { corpus: B && { brand: B.brand, code: B.code, name: B.name, url: B.url }, fronts: F && { brand: F.brand, code: F.code, name: F.name, url: F.url } } };
+  return { name: it.name, config: c, status: 'draft', assemble_upright: !!c.upright, prices_checked: used.map(x => x.checked).sort()[0], price_sources: [...new Set(used.map(x => x.url))], materials: { corpus: B && { brand: B.brand, code: B.code, name: B.name, url: B.url }, fronts: F && { brand: F.brand, code: F.code, name: F.name, url: F.url } } };
 }
+export const norm = (r: any) => XT.shelfNorm(r.geometry, r.config) as { kgM: number; kg: number; sag: number; limit: number; ok: boolean; railKg: number };
 export function innerWidth(r: any): number { return r.geometry.S }
 export function calc(it: Item, cat: CatalogItem[]): Result {
   const spec = specOf(it, cat), r = shafa.run(spec), errors: string[] = [...r.errors], blocks: string[] = [];
   const B = cat.find(c => c.id === it.body), F = cat.find(c => c.id === it.front);
   for (const [n, b] of [['Корпус', B], ['Фасади', F]] as const) { if (!b) errors.push(`${n}: матеріал не вибрано`); else { if (b.thickness !== 18) errors.push(`${n}: ${b.brand} ${b.code} має товщину ${b.thickness} мм, а розрахунок іде лише для 18 мм`); if (b.sheet && b.sheet[1] > 2070) r.warnings.push(`${n}: лист ${b.sheet.join('×')} мм, розкрій пораховано на 2800×2070: реально вийде не гірше`); if (b.sheet && b.sheet[1] < 2070) errors.push(`${n}: лист ${b.sheet.join('×')} мм менший за розрахунковий`) } }
+  for (const l of r.labels) if (l.mat !== 'H' && Math.max(l.saw_L, l.saw_W) > MAX_L) errors.push(`${l.code}: ${Math.round(l.saw_L)} мм довше за ${MAX_L} мм, більше з листа 2800 ВіЯр не вирізає. ${/^(Б|Ф\d|ПР)/.test(l.code) ? 'Збільште фальшпанель.' : 'Змініть ширину корпусу або кількість секцій.'}`);
+  const nomi = r.sections.map((q: any) => q.nominal).filter((v: number) => v && v !== 500); if (nomi.length) r.warnings.push(`Напрямні потрібні ${[...new Set(nomi)].join(', ')} мм, а ціна в каталозі за 500 мм: уточніть.`);
   if (!it.config.upright) for (const w of r.warnings) if (/не підніметься/.test(w)) errors.push(w);
+  const nm = norm(r); if (!nm.ok) errors.push(`Полиця ${Math.round(r.geometry.S)} мм прогнеться на ${nm.sag.toFixed(1)} мм, а норма ДСТУ ГОСТ 16371 ${nm.limit.toFixed(1)} мм. Додайте секцію.`);
   const extras = it.extras.map(x => { const c = cat.find(q => q.id === x.itemId)!; if (!c) return null; const inner = Math.round(innerWidth(r) * 10) / 10; let fit: 'ok' | 'bad' | 'unknown' = 'unknown', why = 'у каталозі немає монтажних розмірів, перевірте за інструкцією';
     if (c.fit) { if (inner < c.fit[0]) { fit = 'bad'; why = `секція ${inner} мм, потрібно щонайменше ${c.fit[0]} мм` } else if (inner > c.fit[1]) { fit = 'bad'; why = `секція ${inner} мм, товар лише до ${c.fit[1]} мм` } else { fit = 'ok'; why = `за шириною стає: ${inner} мм` } }
     else if (c.size?.w) { if (c.size.w > inner) { fit = 'bad'; why = `ширина ${c.size.w} мм більша за секцію ${inner} мм` } else why = `за шириною вміщується; кріплення перевірте за інструкцією` }

@@ -290,14 +290,18 @@ function ledPreset(c,m){
     else if(L.preset==='shelves'){zs.push(g({at:`С${k}:top`}));m.sec[k-1].shelves.forEach((_,i)=>zs.push(g({at:`С${k}:shelf${i+1}`})))}
     else m.errs.push(`led.preset «${L.preset}»: доступні partitions, tops, rails, shelves.`)}
   return Object.assign({},L,{zones:[...zs,...(L.zones||[])]})}
-module.exports={PULLS,LIFTS,liftFor,GL,glassShelf,glassKg,windowOk,cutsOf,measureOf,weights,risks,questions,ledPreset,KG};
+// Норми полиці. Навантаження 0,65 кг/дм² і штанга 4 кг/дм — EN 14749:2016+A1:2022, табл. 1. Прогин вільної полиці до 5 мм на 1 м — ДСТУ ГОСТ 16371:2016.
+// Модуль пружності 1600 Н/мм² — мінімум EN 312 P2 для плит 13–20 мм (той самий у листах Swiss Krono, Egger, Kastamonu).
+const NORM={shelfKgM2:65,railKgM:40,E:1600,sagPerM:5};
+function shelfNorm(g,c){const S=g.S,b=g.SD,kgM=+(c&&c.shelfLoadKgM)||NORM.shelfKgM2*b/1000,q=kgM*9.81/1000,I=b*18**3/12,sag=5*q*S**4/(384*(+(c&&c.shelfE)||NORM.E)*I);return{kgM,kg:kgM*S/1000,sag,limit:S/1000*NORM.sagPerM,ok:sag<=S/1000*NORM.sagPerM,railKg:NORM.railKgM*S/1000}}
+module.exports={NORM,shelfNorm,PULLS,LIFTS,liftFor,GL,glassShelf,glassKg,windowOk,cutsOf,measureOf,weights,risks,questions,ledPreset,KG};
 
 },
 './cutting.js':function(module,exports,require,window){// Порізка: загальний список деталей для будь-якого сервісу + окремий розділ для Віяра (CSV ViyarPro).
 'use strict';
 const SUPPLIERS={
-  viyar:{name:'Віяр',sheet:[2800,2070],trim:10,kerf:4,kerfVerified:false,csv:'viyar',drill:{minL:200,minW:70,maxL:3000,maxW:850},
-    note:'Пропил 4 мм — припущення; уточнити в сервісі. Порядок колонок кромки в CSV (верх;низ;ліво;право) перевірити на пробному імпорті.'},
+  viyar:{name:'Віяр',sheet:[2800,2070],trim:10,kerf:5.5,kerfVerified:true,csv:'viyar',drill:{minL:200,minW:70,maxL:3000,maxW:850},
+    note:'Пилка 5,5 мм, обпил 10 мм, фуга 0,5 мм на сторону з крайкою (vp.viyar.ua, виробничі обмеження). Порядок колонок кромки в CSV (верх;низ;ліво;право) перевірити на пробному імпорті.'},
   butor_plyt:{name:'Бутор Плит',sheet:null,trim:null,kerf:null,csv:null,drill:null,note:'Формат листа, обріз, пропил і формат файлу уточнити в сервісі.'},
   generic:{name:'Інший сервіс',sheet:null,trim:null,kerf:null,csv:null,drill:null,note:'Задайте supplier_profile: sheet, trim, kerf.'}
 };
@@ -1049,7 +1053,7 @@ function estimate(c,m){
     ...(hw.iron?[['Прасувальна дошка висувна Häfele Ironfix 568.60.780 (монтажна ширина 520 мм)',hw.iron,pr('iron')]]:[]),
     ...(hw.tie?[['Стяжка міжсекційна Ø5 під пакет 36 мм (Hettich VHS 79660 або аналог)',hw.tie,pr('tie')]]:[])].filter(r=>r[1]>0);
   const hwSum=hwRows.reduce((a,r)=>a+r[1]*r[2],0);
-  const conRows=consumables(m), conSum=conRows.reduce((a,r)=>a+r[1]*r[2],0);
+  m.conPrices=c.conPrices;const conRows=consumables(m), conSum=conRows.reduce((a,r)=>a+r[1]*r[2],0);
   let kp=null;
   if(m.kupe){const q=c.sliding||{}, sp=q.prices||{}, H=m.kupe.hw, spr=k=>{if(sp[k]!=null)return +sp[k];hwDef.add('sliding.'+k);return SPR[k][L]};
     const r=q.kitPrice!=null?[['Комплект розсувної системи за розрахунком ViyarPro',1,+q.kitPrice]]:[
@@ -1079,7 +1083,7 @@ const CONP={'Шуруп 4×16':.4,'Шуруп 4×30':.6,'Цвях для ДВП 
 function consumables(m){
   const agg={};
   for(const st of plan(m,cfg))for(const it of st.items)if(it[2]==='con')agg[it[0]]=(agg[it[0]]||0)+it[1];
-  return Object.entries(agg).map(([k,q])=>[k,/^(Шуруп|Цвях)/.test(k)?Math.ceil(q*1.1):q,CONP[k]||0]);
+  return Object.entries(agg).map(([k,q])=>[k,/^(Шуруп|Цвях)/.test(k)?Math.ceil(q*1.1):q,(m.conPrices&&m.conPrices[k]!=null?+m.conPrices[k]:CONP[k]||0)]);
 }
 // Скільки влазить. Норми: сорочки ~30 плічок на метр (IKEA ELVARLI: 24–26 на 80 см), 10 складених футболок = 25 см, стос 35 см завширшки,
 // коробка 19 см заввишки. Верхній одяг 12/м, взуття 22 см на пару, коробка 40 см завширшки, стос до 10 речей — припущення.

@@ -83,7 +83,23 @@ const push = f('push', [
   { code: '137348', sub: 'Врізний', brand: 'Hettich', name: 'P2O PIN, короткий хід, сірий (9089602)', price: 116.76, url: 'mekhanizm_p2o_pin_seryy_vreznoy_korotkiy_khod_9089602_hettich/' },
   { code: '137351', sub: 'Накладний', brand: 'Hettich', name: 'P2O PIN, короткий хід, сірий (9089600)', price: 127.92, url: 'mekhanizm_p2o_pin_seryy_nakladnoy_korotkiy_khod_9089600_hettich/' },
 ]);
-export const SEED: CatalogItem[] = [...boards, ...fill, ...handles, ...push];
+// Дрібна фурнітура: кожна ціна зі сторінки товару. date — дата на сторінці, якщо вона там стоїть, інакше день перегляду.
+const base = f('other', [
+  { code: 'pin', sub: 'Полицетримачі', brand: 'ВіЯр', name: 'Полицетримач Ø5, L=16, цинк', price: .33, url: 'politsetrimach-otsinkovaniy-5x16-mm-n/' },
+  { code: 'conf', sub: 'Стяжки', brand: 'ВіЯр', name: 'Конфірмат 7×50, цинк (52559)', price: 1.2, url: 'konfirmaty/' },
+  { code: 'cap', sub: 'Заглушки', brand: 'ВіЯр', name: 'Заглушка до конфірмата, пластик', price: .07, url: 'zaglushki_plastikovye/' },
+  { code: 'rail', sub: 'Штанги', brand: 'ВіЯр', name: 'Труба овальна, L=3000 мм, хром (188400)', price: 195, url: 'truba-ovalna-l-3000mm-khrom-m-p/' },
+  { code: 'holder', sub: 'Штанги', brand: 'ВіЯр', name: 'Тримач овальної штанги торцевий, нікель (52786)', price: 2.4, checked: '2026-12-16', url: 'furnitura-garderobnyh-system/' },
+  { code: 'leg', sub: 'Ніжки', brand: 'Hafele', name: 'Опора AXILO 78, регулювання 80 мм (637.76.352)', price: 45.18, url: 'opora_kukhonnaya_axilo_78_s_regulirovkoy_80mm_637_76_352/' },
+  { code: 'screw16', sub: 'Шурупи', brand: 'ВіЯр', name: 'Саморіз 4,0×16, цинк (190064)', price: .23, checked: '2026-11-23', url: 'samorizi-otsinkovani-4-0-kh-16-mm-n/' },
+  { code: 'screw30', sub: 'Шурупи', brand: 'ВіЯр', name: 'Саморіз 4,0×30, цинк (79056)', price: .42, url: 'samorezy_4_0kh30mm_otsinkovannye/' },
+]);
+const slides = f('slide', [
+  { code: '96073', sub: 'Без доводчика', brand: 'Muller', name: 'Телескопічні 45 мм, 500 мм, повний висув', price: 292.26, url: 'napravlyayushchaya_teleskop_45mm_l_500mm_muller/' },
+  { code: '25395', sub: 'З доводчиком', brand: 'Muller', name: 'Телескопічні 45 мм, 500 мм, з дотягувачем', price: 362.88, url: 'napravlyayushchaya_teleskop_45mm_l_500mm_muller_s_dovodchikom/' },
+  { code: 'p2o500', sub: 'Натисканням', brand: 'Muller', name: 'Телескопічні 45 мм, 500 мм, P2O (відкривання натисканням)', price: 370.20, url: 'napravlyayushchaya_teleskop_45mm_l_500mm_muller_pushopen/' },
+]);
+export const SEED: CatalogItem[] = [...boards, ...fill, ...handles, ...push, ...slides, ...base];
 /** Скільки товарів у розділі ВіЯру станом на 21.12.2026 — щоб чесно бачити покриття. */
 export const COVERAGE: { name: string; url: string; total: number; kind: CatalogItem['kind'] }[] = [
   { name: 'ЛДСП', url: 'https://viyar.ua/ua/uzh/catalog/dsp/', total: 1475, kind: 'board' }, { name: 'Гардеробне наповнення', url: 'https://viyar.ua/ua/uzh/catalog/garderobne-napovnenia/', total: 197, kind: 'fill' },

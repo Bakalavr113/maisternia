@@ -670,7 +670,7 @@ function estimate(c,m){
     ...(hw.iron?[['Прасувальна дошка висувна Häfele Ironfix 568.60.780 (монтажна ширина 520 мм)',hw.iron,pr('iron')]]:[]),
     ...(hw.tie?[['Стяжка міжсекційна Ø5 під пакет 36 мм (Hettich VHS 79660 або аналог)',hw.tie,pr('tie')]]:[])].filter(r=>r[1]>0);
   const hwSum=hwRows.reduce((a,r)=>a+r[1]*r[2],0);
-  const conRows=consumables(m), conSum=conRows.reduce((a,r)=>a+r[1]*r[2],0);
+  m.conPrices=c.conPrices;const conRows=consumables(m), conSum=conRows.reduce((a,r)=>a+r[1]*r[2],0);
   let kp=null;
   if(m.kupe){const q=c.sliding||{}, sp=q.prices||{}, H=m.kupe.hw, spr=k=>{if(sp[k]!=null)return +sp[k];hwDef.add('sliding.'+k);return SPR[k][L]};
     const r=q.kitPrice!=null?[['Комплект розсувної системи за розрахунком ViyarPro',1,+q.kitPrice]]:[
@@ -700,7 +700,7 @@ const CONP={'Шуруп 4×16':.4,'Шуруп 4×30':.6,'Цвях для ДВП 
 function consumables(m){
   const agg={};
   for(const st of plan(m,cfg))for(const it of st.items)if(it[2]==='con')agg[it[0]]=(agg[it[0]]||0)+it[1];
-  return Object.entries(agg).map(([k,q])=>[k,/^(Шуруп|Цвях)/.test(k)?Math.ceil(q*1.1):q,CONP[k]||0]);
+  return Object.entries(agg).map(([k,q])=>[k,/^(Шуруп|Цвях)/.test(k)?Math.ceil(q*1.1):q,(m.conPrices&&m.conPrices[k]!=null?+m.conPrices[k]:CONP[k]||0)]);
 }
 // Скільки влазить. Норми: сорочки ~30 плічок на метр (IKEA ELVARLI: 24–26 на 80 см), 10 складених футболок = 25 см, стос 35 см завширшки,
 // коробка 19 см заввишки. Верхній одяг 12/м, взуття 22 см на пару, коробка 40 см завширшки, стос до 10 речей — припущення.
