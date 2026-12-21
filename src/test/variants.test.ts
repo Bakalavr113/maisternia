@@ -1,0 +1,5 @@
+import { describe, expect, it } from 'vitest'; import { newItem } from '../domain/calc'; import { SEED } from '../domain/catalog'; import { variants } from '../domain/variants';
+describe('варіанти компоновки', () => {
+  it('для різних ніш дає кілька різних варіантів без помилок', () => { for (const nW of [700, 1200, 1800, 2400, 3600]) { const V = variants(newItem('shafa', 1, { nW, nS: 1, secs: ['shelves'] }), SEED), S = V.map(v => v.item.config.secs.join()); expect(V.length, 'ніша ' + nW).toBeGreaterThanOrEqual(3); expect(new Set(S).size).toBe(S.length); for (const v of V) { expect(v.res.errors).toEqual([]); expect(v.item.config.nW).toBe(nW); expect(v.res.r.sections).toHaveLength(v.item.config.nS) } } });
+  it('називає товар, який не стає', () => { const i = newItem('shafa', 1, { swing: 'LRR' }); i.extras = [{ id: 'd', itemId: 'f-241314', section: 0, qty: 1, y: 0 }]; const V = variants(i, SEED); expect(V.every(v => v.lost.length + v.item.extras.length === 1)).toBe(true); expect(V.some(v => v.lost.length)).toBe(true) });
+});
