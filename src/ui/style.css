@@ -40,3 +40,5 @@ details.card>summary{font-weight:700;cursor:pointer}details.card[open]>summary{m
 .ofh{border-bottom:1.5px solid #111;margin-bottom:14px}.ofi{display:flex;gap:16px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);break-inside:avoid}.ofi>div{flex:1;min-width:0}.ofi h3{margin:0 0 6px}.ofi .big{font-size:20px;font-weight:700;margin:8px 0 0}.tot{font-size:22px;text-align:right}
 @media(max-width:620px){.ofi{flex-wrap:wrap}.ofi>div{flex-basis:100%}}
 @media print{.dwg{width:420mm;height:296mm;overflow:hidden;break-after:page}.dwg svg{width:420mm;height:296mm;border:0}.echk{padding:12mm}}
+
+.tg span{font-size:13px;color:#666;margin-left:6px}.xyz{flex-basis:100%}.f3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}

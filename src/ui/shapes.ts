@@ -22,13 +22,14 @@ export function shape(c: CatalogItem, b: Box3, bad: boolean): THREE.Group {
 export interface Grip { type: string; cc: number; color: string; metal: boolean; long: boolean }
 /** Вигляд ручки з каталогу: колір за назвою, довжина за міжцентровою. Профіль умовний. */
 export function gripOf(c: CatalogItem | undefined, type: string, cc: number): Grip { const n = ((c?.name || '') + ' ' + (c?.sub || '')).toLowerCase(), K: [RegExp, string][] = [[/чорн|антрацит|графіт/, '#26272a'], [/біл/, '#efeeea'], [/золот|латун|gold/, '#c49a4a'], [/бронз|мідь/, '#8a5a38'], [/хром/, '#d9dde0'], [/сталь|inox/, '#9b9fa1'], [/нікел/, '#b9b4a8'], [/дерев|дуб|горіх/, '#9a744c']]; return { type, cc, color: K.find(([r]) => r.test(n))?.[1] || '#9b9fa1', metal: !/біл|дерев|дуб|горіх/.test(n), long: cc >= 600 } }
-/** Ручка вздовж осі Y, основа в z = 0, на лице фасаду. Довга — плоский профіль, скоба — рейлінг, кнопка — диск. */
+/** Ручка вздовж осі Y, основа в z = 0, на лице фасаду. Розміри типові для свого виду, довжина — від міжцентрової. */
 export function gripShape(k: Grip): THREE.Group {
-  const g = new THREE.Group(), M = new THREE.MeshStandardMaterial({ color: k.color, metalness: k.metal ? .75 : .05, roughness: k.metal ? .32 : .7 }), add = (q: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0) => { const o = new THREE.Mesh(q, M); o.position.set(x, y, z); o.rotation.x = rx; g.add(o) };
-  if (k.type === 'knob') { add(new THREE.CylinderGeometry(6, 8, 16, 20), 0, 0, 8, Math.PI / 2); add(new THREE.CylinderGeometry(15, 13, 10, 28), 0, 0, 21, Math.PI / 2) }
-  else if (k.type === 'cup') { const q = new THREE.SphereGeometry(Math.max(k.cc / 2 + 14, 40), 28, 14, 0, Math.PI, 0, Math.PI / 2); q.scale(1, .45, .5); q.rotateZ(Math.PI / 2); add(q, 0, 0, 0) }
-  else if (k.type === 'edge') add(new THREE.BoxGeometry(4, k.cc + 40, 24), 0, 0, 6);
-  else if (k.long) { add(new THREE.BoxGeometry(16, k.cc + 36, 9), 0, 0, 28); for (const s of [-1, 1]) add(new THREE.BoxGeometry(12, 14, 26), 0, s * k.cc / 2, 13) }
-  else { add(new THREE.CapsuleGeometry(6, k.cc + 24, 6, 16), 0, 0, 31); for (const s of [-1, 1]) add(new THREE.CylinderGeometry(4.5, 5.5, 28, 14), 0, s * k.cc / 2, 14, Math.PI / 2) }
+  const g = new THREE.Group(), M = new THREE.MeshStandardMaterial({ color: k.color, metalness: k.metal ? .7 : .05, roughness: k.metal ? .38 : .7 }), add = (q: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0) => { const o = new THREE.Mesh(q, M); o.position.set(x, y, z); o.rotation.x = rx; g.add(o); return o };
+  if (k.type === 'knob') { add(new THREE.CylinderGeometry(5, 7, 18, 20), 0, 0, 9, Math.PI / 2); add(new THREE.CylinderGeometry(14, 12, 9, 28), 0, 0, 22, Math.PI / 2) }
+  // ракушка: накладна чаша 30 мм завширшки на довжину міжцентрової плюс 30, виступає на 14 мм
+  else if (k.type === 'cup') { const L = k.cc + 30, sh = new THREE.Shape(); sh.absarc(0, -L / 2 + 15, 15, Math.PI, 2 * Math.PI, false); sh.absarc(0, L / 2 - 15, 15, 0, Math.PI, false); add(new THREE.ExtrudeGeometry(sh, { depth: 4, bevelEnabled: true, bevelThickness: 2, bevelSize: 2, bevelSegments: 3 }), 0, 0, 2); const lip = new THREE.CylinderGeometry(15, 15, L - 30, 20, 1, true, 0, Math.PI); add(lip, 0, 0, 6, 0).rotation.set(0, Math.PI / 2, 0); for (const s of [-1, 1]) add(new THREE.SphereGeometry(15, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0, s * (L / 2 - 15), 6).rotation.set(s * Math.PI / 2 * -1 + (s > 0 ? Math.PI : 0), 0, 0) }
+  else if (k.type === 'edge') add(new THREE.BoxGeometry(4, Math.max(k.cc + 40, 120), 24), 0, 0, 6);
+  else if (k.long) { add(new THREE.BoxGeometry(14, k.cc + 36, 8), 0, 0, 30); for (const s of [-1, 1]) add(new THREE.CylinderGeometry(5, 6, 26, 14), 0, s * k.cc / 2, 13, Math.PI / 2) }
+  else { add(new THREE.CylinderGeometry(5, 5, k.cc + 24, 16), 0, 0, 32); for (const s of [-1, 1]) add(new THREE.CylinderGeometry(4.5, 5.5, 30, 14), 0, s * k.cc / 2, 15, Math.PI / 2) }
   return g;
 }

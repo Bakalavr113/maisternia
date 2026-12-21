@@ -16,7 +16,7 @@ export interface CatalogItem {
   /** потрібна внутрішня ширина секції, мм */ fit?: [number, number]; size?: { w?: number; h?: number; d?: number }; cc?: number; needs?: string; hingeId?: string; own?: boolean;
   /** зібрано скрейпером */ src?: 'viyar'; unit?: string; images?: string[]; pdfs?: string[]; attrs?: Record<string, string>
 }
-export interface Extra { id: string; itemId: string; section: number; qty: number; y: number; /** відступ від лівої стінки секції; без нього — посередині */ x?: number; /** боковина, до якої кріпиться */ side?: 'L' | 'R' }
+export interface Extra { id: string; itemId: string; section: number; qty: number; y: number; /** відступ від лівої стінки секції; без нього — посередині */ x?: number; /** боковина, до якої кріпиться */ side?: 'L' | 'R'; /** зсув углиб від типового місця, мм */ z?: number; /** поворот навколо вертикалі, 0/90/180/270 */ rot?: number; /** розмір, виміряний майстром, коли в каталозі його немає або він інший */ size?: { w: number; h: number; d: number } }
 export interface WallPoint { h: number; left: number | null; right: number | null }
 export interface Measure { walls: WallPoint[]; heights: (number | null)[]; depths: (number | null)[]; gap: number; sockets: { x: number; y: number; w: number; h: number; d: number; type: string }[] }
 export interface Photo { id: string; name: string; data: string }
