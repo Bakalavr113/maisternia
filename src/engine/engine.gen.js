@@ -1313,6 +1313,140 @@ const bounds=P=>{const m=(f,g)=>g(...P.map(f));const x0=m(p=>p.x,Math.min),y0=m(
 const dims=p=>{const a=[p.w,p.h,p.d].sort((x,y)=>y-x);return[a[0],a[1]]};
 module.exports={korpus,shafa,away,bounds,dims};
 
+},
+'./entourage.js':function(module,exports,require,window){// Стаффаж креслень: одяг, взуття, речі, люди. Власні контури, одиниці — мм, вісь y вниз.
+// Кожна функція повертає SVG-групу; t — колір заливки (щоб ближче перекривало дальше).
+(function(root){
+const g=(x,y,s,flip,body)=>`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(flip?-s:s).toFixed(3)} ${s.toFixed(3)})">${body}</g>`;
+const P=(d,f)=>`<path d="${d}" fill="${f||'none'}"/>`;
+const HANGER='M0 6C-2 -12 20 -16 22 0C24 16 3 18 3 40';
+const btn=(xs)=>xs.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4.5" fill="none"/>`).join('');
+const C={
+ shirt:(t,L)=>P(HANGER)+P(`M-26 62C-58 72 -96 82 -114 104C-134 132 -148 300 -152 440C-153 500 -150 560 -147 616L-110 620C-108 520 -100 400 -88 296C-90 420 -99 560 -98 ${L-34}C-74 ${L-6} -44 ${L+8} -12 ${L-4}C18 ${L-14} 56 ${L-2} 84 ${L-36}C88 600 84 430 80 296C90 390 100 510 104 604L136 594C138 500 128 280 112 150C106 116 92 98 78 90C58 80 40 72 26 62C12 82 -12 82 -26 62Z`,t)
+  +P('M-26 62L-38 96L-8 112L4 82M26 62L34 94L10 112L4 82')+P(`M-4 112C2 300 -2 520 2 ${L-8}M12 112C18 300 14 520 16 ${L-10}`)+btn([[7,170],[9,260],[8,350],[7,440],[8,530]])+P(`M-62 176C-70 320 -58 470 -68 ${L-90}M54 168C62 300 48 450 58 ${L-120}M-34 420C-40 520 -30 600 -36 ${L-50}M-124 200C-118 300 -128 380 -122 480M112 220C116 320 110 420 118 520M-150 574L-110 580M101 562L137 552M30 180h34v44q-17 14 -34 0z`),
+ jacket:(t,L)=>P(HANGER)+P(`M-28 60C-66 68 -108 80 -126 104C-148 140 -160 330 -162 470C-163 540 -160 600 -156 652L-112 656C-108 540 -100 420 -92 310C-92 450 -104 600 -106 ${L-10}C-70 ${L+6} -40 ${L+4} 0 ${L-2}C40 ${L+6} 70 ${L-4} 98 ${L-22}C98 600 92 440 88 306C98 420 106 540 110 638L148 628C150 520 138 280 122 146C116 114 100 94 82 86C60 76 44 68 28 60C12 74 -12 74 -28 60Z`,t)
+  +P(`M-28 60C-44 90 -52 120 -56 150L-34 164L-46 182C-32 240 -10 300 6 352C16 300 34 240 44 178L32 162L52 146C48 118 40 88 28 60`)+P(`M6 352C10 500 4 640 8 ${L-4}`)+btn([[-10,392],[-9,470]])+P(`M-86 520L-34 528L-35 552L-87 544ZM40 526L86 516L87 540L41 550ZM-72 240C-80 380 -66 520 -78 ${L-80}M64 230C72 380 58 480 70 500M-134 210C-128 330 -138 440 -132 560M124 240C130 340 122 460 130 560`)+btn([[-150,628],[-138,630],[132,618]]),
+ coat:(t,L)=>P(HANGER)+P(`M-30 58C-70 66 -114 78 -132 106C-154 150 -168 340 -170 500C-171 570 -168 640 -164 690L-116 694C-112 560 -104 430 -96 320C-96 520 -118 800 -124 ${L-14}C-80 ${L+8} -44 ${L-6} -4 ${L}C40 ${L+8} 82 ${L-6} 116 ${L-28}C112 800 98 520 92 316C102 440 112 570 116 676L156 666C158 540 144 290 128 150C120 112 104 92 86 84C62 72 46 66 30 58C12 72 -12 72 -30 58Z`,t)
+  +P(`M-30 58C-56 90 -70 130 -72 176L-40 196L-52 218C-36 280 -14 330 4 372C18 320 36 270 50 212L38 192L66 170C62 128 50 88 30 58`)+P(`M4 372C10 620 0 860 4 ${L-2}`)+btn([[-20,420],[-20,520],[-21,620],[28,416],[29,516],[30,616]])+P(`M-94 600L-40 612L-42 640L-96 628ZM-80 260C-90 480 -84 760 -104 ${L-70}M70 250C80 460 74 740 92 ${L-90}M-50 700C-56 860 -50 980 -62 ${L-40}M48 690C52 840 46 960 56 ${L-60}M-142 230C-134 360 -146 480 -138 600M132 250C138 360 130 480 138 600`),
+ dress:(t,L)=>P(HANGER)+P(`M-30 60L-96 92C-100 104 -100 116 -94 128C-78 150 -72 200 -72 250C-74 320 -80 360 -74 410C-104 620 -140 900 -156 ${L-20}C-120 ${L+10} -90 ${L-16} -58 ${L}C-24 ${L+16} 6 ${L-12} 40 ${L}C74 ${L+12} 106 ${L-14} 142 ${L-34}C126 880 92 620 66 408C72 350 64 310 64 246C64 196 70 148 84 124C90 112 90 102 84 90L30 60C20 104 -20 104 -30 60Z`,t)
+  +P(`M-74 410C-30 424 24 422 66 408M-73 392C-30 406 24 404 65 390M-40 424C-60 640 -92 900 -104 ${L-24}M-14 424C-22 640 -44 900 -46 ${L-20}M14 424C16 640 10 900 14 ${L-18}M42 418C58 640 76 880 90 ${L-30}M-50 150C-44 220 -50 300 -46 380M40 146C36 220 42 300 38 380M-34 100C-20 126 22 126 34 100`),
+ trousers:(t,L)=>P(HANGER)+P('M3 40L-92 112H98Z')+P(`M-80 112C-84 300 -78 500 -82 ${L}C-60 ${L+6} -40 ${L-4} -18 ${L+2}C-12 500 -4 300 2 150C6 300 12 500 16 ${L-8}C38 ${L-2} 60 ${L-12} 82 ${L-10}C84 480 86 300 84 112Z`,t)+P(`M-52 118C-56 300 -46 480 -50 ${L-6}M50 118C54 300 44 480 50 ${L-20}M-80 128H84M2 150C0 135 2 128 2 112`),
+ hoodie:(t,L)=>P(HANGER)+P(`M-34 58C-70 70 -110 86 -128 112C-150 150 -164 320 -164 450C-164 510 -160 570 -154 620C-140 628 -124 628 -112 622C-108 510 -104 410 -94 310C-94 420 -100 540 -98 ${L-50}C-98 ${L-20} -92 ${L} -84 ${L+4}C-30 ${L+14} 30 ${L+12} 78 ${L-4}C86 ${L-12} 88 ${L-40} 88 ${L-60}C90 540 88 420 84 306C94 400 104 510 108 606C120 612 134 608 146 600C148 480 138 280 122 150C114 116 96 96 78 88C60 78 48 66 34 58Z`,t)
+  +P(`M-34 58C-62 30 -56 -2 -20 6C-4 12 6 14 18 8C56 -4 62 34 34 58C26 100 -22 104 -34 58ZM-30 56C-20 76 20 76 30 56M-10 98C-14 140 -10 170 -14 196M12 98C16 136 12 160 14 184M-98 ${L-46}C-40 ${L-32} 40 ${L-36} 88 ${L-56}M-62 430L-44 370H40L58 424V520H-62ZM-156 586C-142 594 -124 594 -112 588M106 572C120 576 136 572 146 566M-66 180C-74 260 -64 320 -70 366M64 176C72 250 60 310 66 360`)};
+const LEN={shirt:740,jacket:790,coat:1130,dress:1230,trousers:700,hoodie:680};
+function garment(k,x,y,s,flip,t,len){return g(x,y,s,flip,C[k](t,len||LEN[k]))}
+// ряд одягу на штанзі: w — ширина секції, h — вільна висота
+function hung(x,y,w,h,t,seed){
+  const sets=h>=1450?['coat','dress','jacket','dress','shirt','coat','jacket']:h>=1000?['jacket','shirt','hoodie','jacket','shirt','trousers','shirt']:['shirt','trousers','hoodie','shirt','jacket','trousers','shirt'];
+  const n=Math.max(3,Math.round((w-300)/58)), o=[];for(let i=0;i<n;i++){const k=sets[(i+seed)%sets.length], s=.9+((i*7+seed*3)%5)*.022, max=(h-60)/s;o.push(garment(k,x+172+i*(w-332)/(n-1),y,s,false,t,Math.min(LEN[k]+((i*37+seed*11)%60)-30,max)))}return o.join('')}
+function stack(x,yb,w,n,hmax,t,seed){let y=yb,o='';const th=Math.min(29,(hmax-14)/n);for(let i=0;i<n;i++){const h=th*(.86+((i*5+seed)%4)*.09), a=((i*13+seed*7)%5)*4, b=((i*11+seed*3)%4)*5, X=x+a, W=w-a-b;y-=h;const r=h*.48;
+  o+=P(`M${(X+r).toFixed(1)} ${y.toFixed(1)}C${(X+W*.35).toFixed(1)} ${(y-2.5).toFixed(1)} ${(X+W*.7).toFixed(1)} ${(y+2).toFixed(1)} ${(X+W-6).toFixed(1)} ${y.toFixed(1)}q6 1 6 6V${(y+h-5).toFixed(1)}q0 5 -6 5H${(X+r).toFixed(1)}c${(-r*1.35).toFixed(1)} 0 ${(-r*1.35).toFixed(1)} ${(-h).toFixed(1)} 0 ${(-h).toFixed(1)}Z`,t)+P(`M${(X+W).toFixed(1)} ${(y+h*.5).toFixed(1)}C${(X+W*.7).toFixed(1)} ${(y+h*.44).toFixed(1)} ${(X+W*.4).toFixed(1)} ${(y+h*.6).toFixed(1)} ${(X+r*.9).toFixed(1)} ${(y+h*.5).toFixed(1)}`)}return o}
+function box(x,yb,w,h,t){const l=h*.22;return P(`M${x+7} ${yb}V${yb-h+l}H${x+w-7}V${yb}Z`,t)+P(`M${x} ${yb-h}H${x+w}V${yb-h+l}H${x}Z`,t)+P(`M${x+w/2-42} ${yb-h*.5}h84v34h-84zM${x+w/2-26} ${yb-h*.5+34}q26 20 52 0`)}
+const SH={
+ sneaker:t=>P('M4 -20C-4 -58 4 -92 12 -108C32 -98 60 -98 78 -110C94 -86 132 -64 178 -56C228 -48 268 -42 272 -20Z',t)+P('M0 -20C40 -14 200 -14 274 -20C278 -8 272 0 262 0H12C0 0 -4 -10 0 -20Z',t)+P('M86 -100L112 -112M100 -88L128 -100M116 -78L144 -90M134 -70L160 -80M212 -50C202 -40 202 -28 208 -18M14 -72C40 -62 60 -60 82 -40C100 -28 130 -24 150 -20M12 -108C8 -116 18 -122 24 -116'),
+ boot:t=>P('M10 -20C2 -90 14 -160 6 -236C38 -228 78 -230 108 -240C106 -190 104 -150 120 -124C150 -96 232 -98 246 -20Z',t)+P('M2 -20H250V-4Q248 0 240 0H96L88 -8H70V0H10Q2 0 2 -8Z',t)+P('M106 -206L74 -196M104 -180L74 -170M108 -154L76 -144M118 -130L88 -116M136 -112L108 -96M74 -230C72 -180 70 -130 92 -96C120 -72 150 -70 176 -84M20 -236V-256H40V-234M190 -88C180 -66 182 -40 190 -20'),
+ pump:t=>P('M8 0H20C22 -34 28 -62 38 -76C66 -52 96 -18 140 -8C180 0 226 0 240 -6C250 -22 214 -36 182 -42C132 -52 86 -96 28 -118C10 -112 4 -84 8 -60Z',t)+P('M28 -118C40 -104 40 -90 38 -76M182 -42C150 -40 120 -52 96 -70')};
+function pair(k,x,yb,t,flip){const s=k==='boot'?.86:.8;return g(x+(flip?250*s:0)+26,yb-7,s*.97,flip,SH[k](t))+g(x+(flip?250*s:0),yb,s,flip,SH[k](t))}
+function iron(x,yb,w,t){return P(`M${x+20} ${yb-52}H${x+w-120}C${x+w-50} ${yb-52} ${x+w-10} ${yb-44} ${x+w-10} ${yb-34}C${x+w-10} ${yb-24} ${x+w-60} ${yb-20} ${x+w-120} ${yb-20}H${x+20}Z`,t)+P(`M${x+20} ${yb-34}H${x+w-14}M${x+50} ${yb-20}V${yb}M${x+w-170} ${yb-20}V${yb}M${x+30} ${yb-8}H${x+w-150}`)}
+const FIG={
+ // вага на одній нозі, коліно другої розслаблене; обличчя без рис — як у стафажі архітектурних креслень
+ woman:t=>P('M-66 -1060C-96 -980 -112 -900 -110 -800C-108 -640 -104 -460 -118 -250C-122 -180 -128 -110 -132 -44C-104 -34 -64 -34 -34 -42C-26 -180 -14 -320 -2 -460C4 -560 8 -680 6 -800Z',t)
+  +P('M-2 -830C16 -690 34 -560 42 -440C54 -300 70 -170 86 -46C114 -36 150 -38 176 -48C164 -200 146 -330 132 -480C122 -620 118 -760 108 -890C102 -960 90 -1010 72 -1060C20 -1050 -30 -1050 -66 -1060Z',t)
+  +P('M-126 -44C-140 -30 -152 -18 -156 -8C-156 -2 -150 0 -144 0H-62C-54 -2 -52 -20 -52 -38ZM96 -42C94 -24 96 -8 104 0H196C204 -4 200 -12 190 -18C178 -26 170 -34 168 -46Z',t)
+  +P('M-102 -1344C-134 -1322 -148 -1262 -152 -1196C-160 -1120 -164 -1050 -156 -980C-152 -930 -150 -890 -146 -852C-150 -828 -148 -800 -140 -780C-134 -768 -126 -772 -126 -784C-122 -776 -116 -780 -118 -794C-112 -790 -108 -798 -112 -814C-114 -836 -120 -850 -118 -870C-116 -930 -116 -990 -112 -1050C-104 -1120 -96 -1170 -84 -1220Z',t)
+  +P('M-44 -1392C-72 -1380 -98 -1372 -108 -1344C-104 -1300 -92 -1262 -84 -1216C-74 -1160 -70 -1110 -70 -1052C-28 -1040 26 -1040 74 -1052C76 -1110 80 -1160 90 -1212C98 -1260 110 -1300 118 -1340C108 -1372 84 -1382 56 -1392C36 -1362 -22 -1360 -44 -1392Z',t)
+  +P('M116 -1342C148 -1314 176 -1262 204 -1206C246 -1206 292 -1232 336 -1270C348 -1290 362 -1306 376 -1312C382 -1308 378 -1300 372 -1292C384 -1298 396 -1300 400 -1294C402 -1288 392 -1284 386 -1280C392 -1278 392 -1270 384 -1268C372 -1262 358 -1258 350 -1250C306 -1202 252 -1162 206 -1156C186 -1158 150 -1204 108 -1254Z',t)
+  +P('M-22 -1478C-20 -1440 -24 -1408 -46 -1392C-20 -1364 34 -1364 58 -1392C38 -1404 32 -1424 32 -1452Z',t)
+  +P('M-28 -1510C-28 -1476 -4 -1444 22 -1442C44 -1442 62 -1462 68 -1488C74 -1502 76 -1518 72 -1534C74 -1580 48 -1606 14 -1606C-24 -1604 -40 -1568 -34 -1532Z',t)
+  +P('M-30 -1500C-52 -1492 -70 -1510 -72 -1546C-74 -1610 -32 -1652 22 -1650C70 -1646 92 -1606 78 -1560C56 -1562 38 -1580 24 -1604C10 -1572 -10 -1552 -26 -1546C-32 -1532 -30 -1516 -30 -1500Z',t)
+  +P('M-58 -1614C-96 -1612 -112 -1576 -96 -1548C-84 -1530 -66 -1534 -70 -1560',t)
+  +P('M-70 -1052C-28 -1034 26 -1034 74 -1052M-68 -1078C-26 -1064 28 -1064 74 -1078M-40 -1040C-60 -860 -70 -600 -78 -60M50 -1040C74 -860 96 -560 130 -60M6 -1040C10 -980 8 -900 2 -830M-84 -1216C-76 -1204 -62 -1200 -48 -1204M90 -1212C78 -1202 64 -1200 54 -1204M-60 -1390C-66 -1360 -78 -1350 -96 -1340M70 -1388C78 -1360 92 -1350 110 -1338M204 -1206C200 -1194 200 -1180 204 -1160'),
+ man:t=>P('M-94 -930C-112 -780 -112 -620 -100 -470C-96 -340 -104 -190 -112 -58C-82 -48 -48 -48 -22 -58C-10 -200 -4 -330 0 -460C6 -600 10 -740 8 -880Z',t)
+  +P('M4 -880C16 -730 36 -590 48 -470C66 -330 82 -190 96 -56C122 -46 158 -48 182 -60C172 -200 158 -340 148 -470C142 -640 134 -800 112 -930Z',t)
+  +P('M-108 -58C-116 -38 -136 -24 -152 -14C-156 -4 -148 0 -138 0H-34C-24 -4 -24 -28 -26 -56ZM100 -54C98 -30 100 -8 108 0H212C222 -4 218 -14 206 -20C190 -28 178 -40 174 -58Z',t)
+  +P('M142 -1462C176 -1440 192 -1370 198 -1290C206 -1200 206 -1110 196 -1030C192 -980 190 -930 190 -890C194 -862 190 -828 180 -806C172 -798 166 -806 168 -820C160 -810 154 -816 156 -834C148 -830 146 -842 150 -862C154 -940 152 -1010 150 -1080C146 -1160 140 -1220 132 -1270Z',t)
+  +P('M-56 -1520C-98 -1508 -136 -1498 -150 -1462C-144 -1380 -130 -1300 -118 -1220C-112 -1130 -110 -1020 -112 -900C-54 -880 64 -880 126 -900C126 -1010 128 -1120 136 -1210C146 -1290 156 -1370 154 -1456C142 -1494 106 -1508 66 -1520C40 -1490 -28 -1490 -56 -1520Z',t)
+  +P('M-146 -1464C-182 -1440 -198 -1370 -206 -1290C-214 -1230 -224 -1180 -226 -1140C-206 -1090 -170 -1044 -128 -1004C-116 -984 -98 -972 -82 -974C-78 -980 -88 -988 -92 -996C-80 -990 -68 -990 -66 -998C-68 -1006 -84 -1012 -92 -1022C-106 -1040 -128 -1070 -150 -1100C-164 -1120 -170 -1138 -170 -1150C-158 -1200 -140 -1250 -128 -1310Z',t)
+  +P('M-32 -1598C-30 -1560 -36 -1534 -58 -1520C-28 -1490 40 -1490 68 -1520C48 -1532 42 -1550 42 -1574Z',t)
+  +P('M-38 -1660C-40 -1610 -26 -1574 0 -1560C20 -1550 42 -1556 56 -1578C68 -1598 72 -1628 72 -1656C78 -1710 56 -1746 16 -1748C-26 -1746 -46 -1710 -38 -1660Z',t)
+  +P('M-40 -1644C-56 -1700 -44 -1766 6 -1778C54 -1788 92 -1762 84 -1712C74 -1700 62 -1710 44 -1714C20 -1718 0 -1712 -14 -1698C-22 -1684 -24 -1668 -26 -1652C-34 -1666 -44 -1660 -40 -1644Z',t)
+  +P('M-58 -1520C-38 -1478 40 -1476 68 -1520M-112 -900C-54 -880 64 -880 126 -900M-110 -926C-54 -908 64 -908 126 -926M-150 -1380C-132 -1370 -128 -1340 -124 -1300M148 -1390C136 -1376 134 -1340 136 -1300M-46 -880C-56 -720 -62 -560 -62 -90M70 -880C92 -720 112 -560 136 -90M2 -880C6 -860 6 -840 4 -820M-206 -1300C-190 -1292 -160 -1290 -138 -1300M136 -1284C156 -1276 182 -1278 198 -1290M-98 -1180C-84 -1168 -66 -1164 -52 -1168M118 -1180C106 -1168 90 -1164 78 -1168')};
+function person(k,x,yb,h,t,flip){const H=k==='woman'?1650:1784;return g(x,yb,h/H,flip,FIG[k](t))}
+root.Entourage={hung,garment,stack,box,pair,iron,person};
+if(typeof module!=='undefined')module.exports=root.Entourage;
+})(typeof window!=='undefined'?window:globalThis);
+
+},
+'./closet-view.js':function(module,exports,require,window){// «Що влазить»: архітектурна розгортка шафи — колір фасаду, контури, пунктир прихованих меж, розмірні ланцюжки, позначки висот.
+// Працює в Node і в браузері. Вхід — результат рушія. Речі намальовано умовно, цифри — з capacity.
+(function(root){
+const E=root.Entourage||(typeof require!=='undefined'?require('./entourage.js'):null);
+const TINT={white:'#f6f4ef',cash:'#e2d9cc',graph:'#d3d3d4',olive:'#d9dbc6',oak:'#e6d5b8',walnut:'#d9c3a9'};
+const K='#1c1c1c', GR='#6d6d6d', f1=v=>(+v).toFixed(1), F="font-family=\"Draft,'Advent Pro',Arial Narrow,sans-serif\"";
+const pl=(n,a,b,c)=>{const d=n%10,h=n%100;return n+' '+(d===1&&h!==11?a:d>=2&&d<=4&&(h<12||h>14)?b:c)};
+const LBL={trousers:i=>pl(i.n,'пара штанів','пари штанів','пар штанів'),basket:i=>pl(i.n,'літр','літри','літрів')+' білизни',shirt:i=>pl(i.n,'сорочка','сорочки','сорочок'),coat:i=>pl(i.n,'річ','речі','речей')+' на плічках',long:i=>pl(i.outer,'довга річ','довгі речі','довгих речей'),folded:i=>pl(i.n,'складена річ','складені речі','складених речей'),shoes:i=>pl(i.n,'пара взуття','пари взуття','пар взуття'),boxes:i=>pl(i.n,'коробка','коробки','коробок'),drawer:i=>'шухляда, '+i.n+' л',iron:()=>'прасувальна дошка'};
+function pen(){const o=[];return {o,
+  raw:x=>o.push(x),
+  rect:(x,y,w,h,f='none',s=5,c=K,d='')=>o.push(`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(w,0))}" height="${f1(Math.max(h,0))}" fill="${f}" stroke="${c}" stroke-width="${s}"${d?` stroke-dasharray="${d}"`:''}/>`),
+  line:(a,b,c,d,s=5,k=K,da='')=>o.push(`<path d="M${f1(a)} ${f1(b)}L${f1(c)} ${f1(d)}" fill="none" stroke="${k}" stroke-width="${s}"${da?` stroke-dasharray="${da}"`:''}/>`),
+  text:(x,y,t,z,a='middle',rot,c=K,w=500)=>o.push(`<text x="${f1(x)}" y="${f1(y)}" font-size="${f1(z)}" text-anchor="${a}" font-weight="${w}" fill="${c}"${rot?` transform="rotate(${rot} ${f1(x)} ${f1(y)})"`:''}>${t}</text>`)}}
+// розмірний ланцюжок з косими зарубками
+function chain(p,at,pts,z,vert,s=4){const t=z*.28;
+  for(const v of pts)vert?(p.line(at-t*1.6,v,at+t*1.6,v,s*.8),p.line(at-t,v+t,at+t,v-t,s*1.8)):(p.line(v,at-t*1.6,v,at+t*1.6,s*.8),p.line(v-t,at+t,v+t,at-t,s*1.8));
+  const A=Math.min(...pts),B=Math.max(...pts);vert?p.line(at,A-t,at,B+t,s*.8):p.line(A-t,at,B+t,at,s*.8);
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=Math.round(Math.abs(b-a)),m=(a+b)/2;if(L<z*.9)continue;vert?p.text(at-z*.3,m,L,z,'middle',-90):p.text(m,at-z*.3,L,z)}}
+function level(p,x,y,v,z){p.line(x-z*.5,y,x+z*2.7,y,3);p.raw(`<path d="M${f1(x)} ${f1(y)}l${f1(-z*.26)} ${f1(-z*.4)}h${f1(z*.52)}Z" fill="${K}"/>`);p.text(x+z*.5,y-z*.18,(v/1000).toFixed(3).replace('.',','),z,'start')}
+const kindsShoe=['sneaker','boot','pump'];
+function contents(p,r,k,x,Y,t){
+  const S=r.geometry.S;p.raw(`<g fill="none" stroke="${GR}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">`);
+  for(const i of r.capacity.sections[k].items){const [lo,hi]=i.zone,yb=Y(lo),h=hi-lo;
+    if(['long','coat','shirt'].includes(i.kind))p.raw(E.hung(x,Y(hi),S,h-20,t,k*3+1));
+    else if(i.kind==='folded'){const n=i.n/i.piles;for(let q=0;q<i.piles;q++)p.raw(E.stack(x+S*(q+.5)/i.piles-165,yb,330,n,h-20,t,k*2+q+Math.round(lo/100)))}
+    else if(i.kind==='trousers'){const n=i.n,w=(S-80)/n;for(let q=0;q<n;q++){const a=x+40+w*q+4,b=w-8,top=Y(hi)+40,bt=Math.min(yb-30,top+620);p.raw(`<path d="M${f1(a)} ${f1(top)}H${f1(a+b)}V${f1(bt)}H${f1(a)}ZM${f1(a+b*.5)} ${f1(top+60)}V${f1(bt)}" fill="${t}"/>`)}}
+    else if(i.kind==='basket'){const w=440,a=x+(S-w)/2;p.raw(`<path d="M${f1(a)} ${f1(yb-h)}H${f1(a+w)}L${f1(a+w-24)} ${f1(yb)}H${f1(a+24)}ZM${f1(a-14)} ${f1(yb-h)}H${f1(a+w+14)}" fill="${t}"/>`);for(let q=1;q<9;q++)p.line(a+w*q/9,yb-h+26,a+24+(w-48)*q/9,yb-14,3,GR);for(let q=1;q<5;q++)p.line(a+8+q*3,yb-h+h*q/5,a+w-8-q*3,yb-h+h*q/5,3,GR)}
+    else if(i.kind==='shoes'&&i.tilt){const c=i.n/2,gap=(S-60)/c;p.line(x+30,yb-20,x+S-30,yb-20,8);p.line(x+30,yb-96,x+S-30,yb-96,8);for(let q=0;q<c;q++){p.raw(E.pair(q%2?'pump':'sneaker',x+30+gap*(q+.5)-125,yb-96,t,q%2===1));p.raw(E.pair(q%2?'sneaker':'pump',x+30+gap*(q+.5)-125,yb-20,t,q%2===0))}}
+    else if(i.kind==='shoes'){const gap=S/i.n;for(let q=0;q<i.n;q++)p.raw(E.pair(kindsShoe[(q+k*2)%3],x+gap*(q+.5)-125,yb,t,q%2===1))}
+    else if(i.kind==='boxes'){const c=Math.floor(S/400),rows=Math.max(1,Math.round(i.n/c));for(let a=0;a<c;a++)for(let b=0;b<rows;b++)p.raw(E.box(x+S*(a+.5)/c-190+(b%2?14:-8),yb-b*190,b%2?356:380,188,t))}
+    else if(i.kind==='iron')p.raw(E.iron(x+S/2-170,yb,340,t))}
+  p.raw('</g>')}
+const secX=(r,k)=>{const m=r.geometry.modules.find(q=>k>=q.first&&k<=q.last);return m.x+r.geometry.T+(k-m.first)*(r.geometry.S+r.geometry.T)};
+const tint=(r,d)=>(r.tints&&r.tints[d])||TINT[r.config[d]]||'#e6d5b8';
+// корпус однієї секції або всієї шафи: дошки контуром, вміст сірим, шухляди з ручками
+function carcass(p,r,k,x,Y,t){const g=r.geometry,s=r.sections[k],S=g.S,T=g.T;
+  contents(p,r,k,x,Y,t);
+  for(const q of s.shelves){q.glass?p.rect(x,Y(q.y+8),S,8,'#dfeaec',3):p.rect(x,Y(q.y+T),S,T,t,4)}
+  for(const y of s.rails){p.rect(x,Y(y+25),S,25,'#4a4a4a',2);}
+  if(s.lift){p.rect(x+12,Y(s.lift.y+25),S-24,25,'#4a4a4a',2);for(const a of [x+12,x+S-36])p.rect(a,Y(s.lift.y),24,560,'#f7f7f7',3)}
+  for(const y of s.drawers){p.rect(x+20,Y(y+330),S-40,326,t,4);p.raw(`<rect x="${f1(x+S/2-75)}" y="${f1(Y(y+296))}" width="150" height="20" rx="10" fill="none" stroke="${K}" stroke-width="4"/>`)}}
+function overview(r,o={}){
+  const g=r.geometry,H=g.PL+g.H,tot=H+(g.F||0)+(g.top_rise||0),nH=r.config.nH,t=tint(r,'decC'),tf=tint(r,'decF'),p=pen(),z=Math.max(92,g.W/21),L=z*3.2+560,W=L+g.W+560+z*3.6,top=z*1.2,Y=v=>top+nH-v,X=L;
+  p.rect(X,Y(tot),g.W,tot-10,tf,6);p.rect(X+g.T,Y(g.PL+g.H-g.T),g.W-2*g.T,g.H-2*g.T,t,4);if(g.F||g.top_rise)p.line(X,Y(H),X+g.W,Y(H),4);p.line(X,Y(g.PL),X+g.W,Y(g.PL),3,GR,'26 16');
+  for(let k=0;k<g.n;k++)carcass(p,r,k,X+secX(r,k),Y,t);
+  for(let k=0;k<g.n-1;k++){const x=X+secX(r,k)+g.S,j=g.modules.some(m=>m.last===k);p.rect(x,Y(g.PL+g.H-g.T),j?2*g.T:g.T,g.H-2*g.T,t,4);if(j)p.line(x+g.T,Y(g.PL+g.H),x+g.T,Y(g.PL),4)}
+  p.raw(`<g fill="none" stroke="#3a3a3a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${E.person('woman',X-250,Y(0),o.woman||1650,'#fff')}${E.person('man',X+g.W+290,Y(0),o.man||1800,'#fff',true)}</g>`);
+  p.line(z*2.4,Y(0),W-z*.2,Y(0),14);p.line(z*2.4,Y(nH),W-z*.2,Y(nH),8);
+  chain(p,z*1.5,[Y(0),Y(nH)],z,true);const m0=[X];for(let k=0;k<g.n-1;k++)m0.push(X+secX(r,k)+g.S+g.T/2);m0.push(X+g.W);
+  const yb=Y(0)+z*1.9;m0.forEach((v,i)=>p.line(v,Y(0)+z*.3,v,i&&i<m0.length-1?yb+z*.2:yb+z*1.7,2.5,GR,'30 14 6 14'));if(g.n<=8)chain(p,yb,m0,z*.92,false);chain(p,yb+z*1.5,[X,X+g.W],z,false);
+  p.text(X-250,yb-z*.35,Math.round((o.woman||1650)/10)+' см',z*.8,'middle',0,GR);p.text(X+g.W+290,yb-z*.35,Math.round((o.man||1800)/10)+' см',z*.8,'middle',0,GR);
+  const a=r.sections.flatMap(s=>s.shelves.map(q=>q.y+g.T)).filter(v=>v>1500), lv=[tot,a.length?Math.max(...a):0,0].filter((v,i)=>i!==1||v);for(const v of lv)level(p,X+g.W+560+z*.4,Y(v),v,z*.86);
+  return `<svg ${F} viewBox="0 0 ${f1(W)} ${f1(yb+z*2.1)}" xmlns="http://www.w3.org/2000/svg">${p.o.join('')}</svg>`}
+function section(r,k){
+  const g=r.geometry,H=g.PL+g.H,t=tint(r,'decC'),p=pen(),z=62,X=z*3.4,Y=v=>H-v+50,S=g.S,T=g.T,W=X+S+2*T+800;
+  p.rect(X,Y(H),S+2*T,H-10,t,6);p.rect(X+T,Y(H-T),S,g.H-2*T,t,4);p.line(X,Y(g.PL),X+S+2*T,Y(g.PL),3,GR,'26 16');carcass(p,r,k,X+T,Y,t);
+  p.line(z*2,Y(0),W,Y(0),12);
+  const cuts=[...new Set([0,g.PL,...r.sections[k].shelves.flatMap(q=>[q.y+T/2]),H].map(Math.round))].sort((a,b)=>a-b).map(Y);chain(p,X-z*.9,cuts,z*.86,true);chain(p,z*.95,[Y(0),Y(H)],z,true);chain(p,Y(0)+z*1.7,[X+T,X+T+S],z,false);
+  let last=-1e9;const LX=X+S+2*T;for(const i of r.capacity.sections[k].items){const m=(i.zone[0]+i.zone[1])/2,y=Math.max(Y(m),last+150);last=y;const a=LBL[i.kind](i),c=a.match(/^(\d+) (.+)$/);
+    p.raw(`<path d="M${f1(LX-S*.16)} ${f1(Y(m))}L${f1(LX+44)} ${f1(y)}H${f1(W)}" fill="none" stroke="${K}" stroke-width="3"/><circle cx="${f1(LX-S*.16)}" cy="${f1(Y(m))}" r="9" fill="${K}"/>`);
+    if(c){p.text(LX+60,y-16,c[1],108,'start',0,K,600);p.text(LX+60+c[1].length*54+22,y-16,c[2],62,'start')}else p.text(LX+60,y-16,a,66,'start');
+    if(i.kind==='long'||i.kind==='shirt'||i.kind==='coat')p.text(LX+60,y+58,`довжина до ${Math.round(i.h/10)-10} см`,52,'start',0,GR)}
+  return `<svg ${F} viewBox="0 0 ${f1(W)} ${f1(Y(0)+z*2.2)}" xmlns="http://www.w3.org/2000/svg">${p.o.join('')}</svg>`}
+function totals(r){const a={hang:0,folded:0,shoes:0,boxes:0,liters:0},t=r.capacity.total;for(const k in a)a[k]=t[k];
+  return [[a.hang,'речей на плічках'],[a.folded,'складених речей'],[a.shoes,'пар взуття'],[a.boxes,'коробок'],[a.liters,'літрів у шухлядах']].filter(x=>x[0])}
+const NOTE='Розміри на кресленні — мм. Норми: 30 сорочок на метр штанги (IKEA ELVARLI: 24–26 на 80 см), 10 складених футболок — 25 см. Взуття, коробки, штани, кошик і довгий одяг (12 на метр) — наша оцінка.';
+root.ClosetView={overview,section,totals,NOTE};
+if(typeof module!=='undefined')module.exports=root.ClosetView;
+})(typeof window!=='undefined'?window:globalThis);
+
 }};
 const q=n=>{if(!M[n]){M[n]={exports:{}};F[n](M[n],M[n].exports,q,undefined)}return M[n].exports};q.main=null;
-export const shafa=q('./shafa-engine.js');export const scene=q('./scene.js');export const systems=q('./systems.js');export const walls=q('./walls.js');export const extras=q('./extras.js');
+export const shafa=q('./shafa-engine.js');export const scene=q('./scene.js');export const systems=q('./systems.js');export const walls=q('./walls.js');export const extras=q('./extras.js');export const closet=q('./closet-view.js');

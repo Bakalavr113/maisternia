@@ -67,6 +67,7 @@ const fill = f('fill', [
   { code: '52790', sub: 'Мікроліфти', brand: 'без марки', name: 'Мікроліфт 350 мм (торцева висувна штанга)', price: 95.88, size: { d: 350 }, url: 'mikrolift_l_350_mm/' },
   { code: '46774', sub: 'Вішалки', brand: 'Vibo', name: 'Вішалки навісні, 6 шт., графіт, Venus', price: 3118.50, url: 'veshalki_dlya_odezhdy_navesnye_6sht_grafit_venus_vibo_appv6vgf/' },
 ]);
+const irons = f('fill', [{ code: '241314', sub: 'Прасувальні дошки', brand: 'Muller', name: 'Прасувальна дошка розкладна 140×340×1300, графіт', price: 7845.06, size: { w: 140, h: 1300, d: 340 }, needs: 'секція щонайменше 200×340 мм і 1830 мм від підлоги', url: 'prasuvalna-doshka-dlya-garderobu-rozkladna140-340-1300mm-grafit-muller/' }]);
 const handles = f('handle', [
   { code: '191333', sub: 'Скоба', brand: 'Ferro Fiori', name: 'M 0734.160 чорний браш', price: 263.10, cc: 160, url: 'ruchka-ferro-fiori-m-0734-160-chorniy-brash/' },
   { code: '191334', sub: 'Скоба', brand: 'Ferro Fiori', name: 'M 0734.160 нікель браш', price: 259.86, cc: 160, url: 'ruchka-ferro-fiori-m-0734-160-nikel-brash/' },
@@ -99,7 +100,7 @@ const slides = f('slide', [
   { code: '25395', sub: 'З доводчиком', brand: 'Muller', name: 'Телескопічні 45 мм, 500 мм, з дотягувачем', price: 362.88, url: 'napravlyayushchaya_teleskop_45mm_l_500mm_muller_s_dovodchikom/' },
   { code: 'p2o500', sub: 'Натисканням', brand: 'Muller', name: 'Телескопічні 45 мм, 500 мм, P2O (відкривання натисканням)', price: 370.20, url: 'napravlyayushchaya_teleskop_45mm_l_500mm_muller_pushopen/' },
 ]);
-export const SEED: CatalogItem[] = [...boards, ...fill, ...handles, ...push, ...slides, ...base];
+export const SEED: CatalogItem[] = [...boards, ...fill, ...irons, ...handles, ...push, ...slides, ...base];
 /** Скільки товарів у розділі ВіЯру станом на 21.12.2026 — щоб чесно бачити покриття. */
 export const COVERAGE: { name: string; url: string; total: number; kind: CatalogItem['kind'] }[] = [
   { name: 'ЛДСП', url: 'https://viyar.ua/ua/uzh/catalog/dsp/', total: 1475, kind: 'board' }, { name: 'Гардеробне наповнення', url: 'https://viyar.ua/ua/uzh/catalog/garderobne-napovnenia/', total: 197, kind: 'fill' },

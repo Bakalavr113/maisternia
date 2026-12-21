@@ -1,5 +1,5 @@
 // Хто потрібен для завдання зі шафою. Рішення приймають правила, а не ШІ: так дешевше й завжди однаково.
-export type AgentId = 'pomichnyk' | 'zamirnyk' | 'konstruktor' | 'materialist' | 'prysadnyk' | 'rozkriinyk' | 'zbyralnyk' | 'koshtorysnyk' | 'vizualizator' | 'kontroler';
+export type AgentId = 'pomichnyk' | 'skhemnyk' | 'zamirnyk' | 'konstruktor' | 'materialist' | 'prysadnyk' | 'rozkriinyk' | 'zbyralnyk' | 'koshtorysnyk' | 'vizualizator' | 'kontroler';
 export interface AgentInfo { id: AgentId; name: string; task: string; model: 'haiku' | 'sonnet'; edits: boolean; facts: string }
 export const AGENTS: AgentInfo[] = [
   { id: 'pomichnyk', name: 'Помічник', task: 'одна швидка заміна: сам вибирає й міняє', model: 'haiku', edits: true, facts: 'shvydko' },
@@ -11,6 +11,7 @@ export const AGENTS: AgentInfo[] = [
   { id: 'zbyralnyk', name: 'Збиральник', task: 'гайд, пакети, що збирати в майстерні', model: 'haiku', edits: false, facts: 'haid' },
   { id: 'koshtorysnyk', name: 'Кошторисник', task: 'ціна, маржа, пропозиція клієнту', model: 'haiku', edits: false, facts: 'tsina' },
   { id: 'vizualizator', name: 'Візуалізатор', task: 'опис для рендера, інтер’єр, відео', model: 'haiku', edits: false, facts: 'vyhliad' },
+  { id: 'skhemnyk', name: 'Схемник', task: 'читає схему виробника → картка монтажу', model: 'sonnet', edits: false, facts: 'montazh' },
   { id: 'kontroler', name: 'Контролер', task: 'незалежна перевірка перед видачею', model: 'sonnet', edits: false, facts: 'perevirka' },
 ];
 export const agent = (id: AgentId) => AGENTS.find(a => a.id === id)!;
@@ -33,6 +34,7 @@ export function route(text: string, o: { photos?: boolean; understood?: boolean 
   if (o.understood) return { mode: 'script', steps: [], note: 'Просту зміну виконує програма.' };
   const change = /зміни|замін|дода|прибер|зроби|підбер|порад|дешевш|краще|оптим|спроєкт|спроект|перевір/.test(s);
   if (DOC.test(s) && !change) return { mode: 'script', steps: [], note: 'Документ формує програма, ШІ не потрібен.' };
+  if (/навчи|схем[ау] монтаж|картк[ау] монтаж|як (його |її )?(монтува|встанов|кріпи)/.test(s) && /\d{4,7}|viyar\.ua/.test(s)) return { mode: 'agents', steps: [{ agent: 'skhemnyk', model: agent('skhemnyk').model, why: 'схема товару' }], note: '' };
   const full = /під ключ|повний проєкт|повністю|від замір\S* до|весь проєкт|всю шафу|нова шафа|нову шафу/.test(s), hit = new Map<AgentId, string>();
   for (const [id, re] of RULES) { const m = s.match(re); if (m) hit.set(id, `«${m[0]}»`) }
   if (o.photos && !hit.has('vizualizator')) hit.set('zamirnyk', 'є фото');

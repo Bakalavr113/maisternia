@@ -11,9 +11,10 @@ export interface Config {
 export interface CatalogItem {
   id: string; kind: 'board' | 'fill' | 'handle' | 'hinge' | 'push' | 'slide' | 'other'; sub: string; name: string; brand: string; code: string; url: string; price: number | null; checked: string;
   thickness?: number; sheet?: [number, number]; color?: string; grain?: boolean;
-  /** потрібна внутрішня ширина секції, мм */ fit?: [number, number]; size?: { w?: number; h?: number; d?: number }; cc?: number; needs?: string; hingeId?: string; own?: boolean
+  /** потрібна внутрішня ширина секції, мм */ fit?: [number, number]; size?: { w?: number; h?: number; d?: number }; cc?: number; needs?: string; hingeId?: string; own?: boolean;
+  /** зібрано скрейпером */ src?: 'viyar'; unit?: string; images?: string[]; pdfs?: string[]; attrs?: Record<string, string>
 }
-export interface Extra { id: string; itemId: string; section: number; qty: number; y: number }
+export interface Extra { id: string; itemId: string; section: number; qty: number; y: number; /** відступ від лівої стінки секції; без нього — посередині */ x?: number; /** боковина, до якої кріпиться */ side?: 'L' | 'R' }
 export interface WallPoint { h: number; left: number | null; right: number | null }
 export interface Measure { walls: WallPoint[]; heights: (number | null)[]; depths: (number | null)[]; gap: number; sockets: { x: number; y: number; w: number; h: number; d: number; type: string }[] }
 export interface Photo { id: string; name: string; data: string }
