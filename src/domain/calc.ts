@@ -1,4 +1,4 @@
-import { extras as XT, shafa } from '../engine/engine.gen.js'; import { drill, kit, mountHoles } from './kit'; import { CARDS } from './mount'; import type { CatalogItem, Config, CustomSection, Item } from './types'; import { uid } from './types';
+import { extras as XT, shafa } from '../engine/engine.gen.js'; import { drill, kit, mountHoles } from './kit'; import { CARDS } from './mount'; import type { Rem, CatalogItem, Config, CustomSection, Item } from './types'; import { uid } from './types';
 export const T = 18;
 /** Пилка ВіЯру 5,5 мм + фуга 0,5 мм з двох сторін під крайку (vp.viyar.ua, виробничі обмеження). */
 export const KERF = 6.5;
@@ -16,13 +16,16 @@ export function newItem(type: string, n: number, config: Partial<Config> = {}): 
 }
 export interface Line { name: string; amount: string; uah: number }
 export interface Result { r: any; errors: string[]; warnings: string[]; blocks: string[]; drill: ReturnType<typeof drill>; kit: ReturnType<typeof kit>; lines: Line[]; cost: number; price: number; asm: number; diy: number; holes: number; siteHoles: number; extras: { x: Item['extras'][number]; c: CatalogItem; fit: 'ok' | 'bad' | 'unknown'; why: string; inner: number }[] }
-export function specOf(it: Item, cat: CatalogItem[]) {
+/** Залишки зі складу однакові для всіх розрахунків: їх ставить store, коли змінюється база. */
+let STOCK: Rem[] = []; export const setStock = (s: Rem[]) => { STOCK = s };
+export function specOf(it: Item, cat: CatalogItem[], stock: Rem[] = STOCK) {
   const B = cat.find(c => c.id === it.body), F = cat.find(c => c.id === it.front), H = cat.find(c => c.id === it.handle.itemId);
   const reg = (b?: CatalogItem) => { if (!b) return; const D = shafa.DECORS as any[], i = D.findIndex(d => d.id === b.id), v = { id: b.id, name: `${b.brand} ${b.code} ${b.name}`, c: b.color || '#ccc', grain: !!b.grain }; if (i < 0) D.push(v); else D[i] = v };
   reg(B); reg(F);
   const c: Config = JSON.parse(JSON.stringify(it.config)); c.secs = Array.from({ length: +c.nS }, (_, i) => c.secs[i] || 'shelves');
   Object.assign(c, { decC: B ? B.id : 'white', decF: F ? F.id : 'cash', pC: B?.price ?? 3300, pF: F?.price ?? 3300 });
   if (it.drillBy === 'self') Object.assign(c, { sDrill: 0, sCup: 0 });
+  if (c.doors === '1' && c.doorPos === 'inset') c.open = 'handle';
   if (c.doors === '1') { const ok = c.hinge && HINGES[c.hinge] && HINGES[c.hinge].spring === (c.open === 'handle'); if (!ok) c.hinge = c.open === 'handle' ? 'sensys_soft' : 'sensys_push' } else delete c.hinge;
   if (!c.kerf || +c.kerf < KERF) c.kerf = KERF; // старі проєкти мали 4 мм
   const pr = (id: string) => cat.find(x => x.id === id)?.price ?? undefined, clean = (o: Record<string, number | undefined>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
@@ -30,14 +33,20 @@ export function specOf(it: Item, cat: CatalogItem[]) {
   c.conPrices = clean({ 'Шуруп 4×16': pr('o-screw16'), 'Шуруп 4×30': pr('o-screw30') }); c.doorKgM2 = 12.6;
   const used = [it.body, it.front, it.handle.itemId, pushOf(it), slideOf(it), ...['rail', 'holder', 'conf', 'cap', 'pin', 'leg', 'screw16', 'screw30'].map(x => 'o-' + x)].map(id => cat.find(x => x.id === id)).filter((x): x is CatalogItem => !!x?.url);
   const so = it.measure.sockets.filter(s => s.w > 0); if (so.length) c.obstacles = so.map(s => ({ ...s }));
-  return { name: it.name, config: c, status: 'draft', assemble_upright: !!c.upright, prices_checked: used.map(x => x.checked).sort()[0], price_sources: [...new Set(used.map(x => x.url))], materials: { corpus: B && { brand: B.brand, code: B.code, name: B.name, url: B.url, grain: !!B.grain }, fronts: F && { brand: F.brand, code: F.code, name: F.name, url: F.url, grain: !!F.grain } } };
+  // заміри йдуть у рушій: він звіряє нішу, запас під стелю й завал стін
+  { const M = it.measure, P = M.walls.filter(w => w.left != null && w.right != null), pos = (a: (number | null)[]) => a.filter((v): v is number => v != null && v > 0), q = { w: P.map(w => w.right! - w.left!), h: pos(M.heights), d: pos(M.depths) }; if (q.w.length || q.h.length || q.d.length) c.measure = { ...q, plumb: P.length > 1 ? Math.max(...P.map(w => w.left!)) - Math.min(...P.map(w => w.left!)) : 0, floor: +(c.floor || 0) }; else if (c.floor) c.measure = { floor: +c.floor } }
+  // вкладні двері рушій знає лише з ручками й не до підлоги
+  if (c.doors !== '1') { delete c.doorPos; delete c.doorFill } if (c.doorPos === 'inset') { c.open = 'handle'; c.toFloor = false }
+  if (c.doors === '1' || c.doors === '0') delete c.sliding; else { const S = c.sliding, over = c.doors === '3', ok = S && (over ? ['glatt', 'topline_l'] : ['starke_lux', 'starke_prestige', 'starke_slim', 'starke_slim_line', 'starke_quadro', 'starke_combi', 'starke_combi_line', 'versal_0621', 'versal_0606']).includes(S.system); if (!ok) c.sliding = { system: over ? 'glatt' : 'starke_lux' } }
+  if (c.doorFill) c.doorFill = Array.from({ length: +c.nS }, (_, i) => c.doorFill![i] || 'board');
+  return { name: it.name, config: c, status: 'draft', ...(c.useStock ? { stock: stock.filter(s => s.board === it.body || s.board === it.front).map(s => ({ dec: s.board, L: s.L, W: s.W, qty: s.qty, date: s.date })) } : {}), assemble_upright: !!c.upright, prices_checked: used.map(x => x.checked).sort()[0], price_sources: [...new Set(used.map(x => x.url))], materials: { corpus: B && { brand: B.brand, code: B.code, name: B.name, url: B.url, grain: !!B.grain }, fronts: F && { brand: F.brand, code: F.code, name: F.name, url: F.url, grain: !!F.grain } } };
 }
 export const norm = (r: any) => XT.shelfNorm(r.geometry, r.config) as { kgM: number; kg: number; sag: number; limit: number; ok: boolean; railKg: number };
 /** З якого боку секції кріпиться товар: якщо не вибрано, навпроти завіс. */
 export function sideOf(r: any, x: { section: number; side?: 'L' | 'R' }): 'L' | 'R' { return x.side || (r.doors.find((d: any) => d.i === x.section)?.left ? 'R' : 'L') }
 export function innerWidth(r: any): number { return r.geometry.S }
-export function calc(it: Item, cat: CatalogItem[]): Result {
-  const spec = specOf(it, cat), c0 = spec.config, r = shafa.run(spec), errors: string[] = [...r.errors], blocks: string[] = [];
+export function calc(it: Item, cat: CatalogItem[], stock: Rem[] = STOCK): Result {
+  const spec = specOf(it, cat, stock), c0 = spec.config, r = shafa.run(spec), errors: string[] = [...r.errors], blocks: string[] = [];
   const B = cat.find(c => c.id === it.body), F = cat.find(c => c.id === it.front);
   for (const [n, b] of [['Корпус', B], ['Фасади', F]] as const) { if (!b) errors.push(`${n}: матеріал не вибрано`); else { if (b.thickness !== 18) errors.push(`${n}: ${b.brand} ${b.code} має товщину ${b.thickness} мм, а розрахунок іде лише для 18 мм`); if (b.sheet && b.sheet[1] > 2070) r.warnings.push(`${n}: лист ${b.sheet.join('×')} мм, розкрій пораховано на 2800×2070: реально вийде не гірше`); if (b.sheet && b.sheet[1] < 2070) errors.push(`${n}: лист ${b.sheet.join('×')} мм менший за розрахунковий`) } }
   for (const l of r.labels) if (l.mat !== 'H' && Math.max(l.saw_L, l.saw_W) > MAX_L) errors.push(`${l.code}: ${Math.round(l.saw_L)} мм довше за ${MAX_L} мм, більше з листа 2800 ВіЯр не вирізає. ${/^(Б|Ф\d|ПР)/.test(l.code) ? 'Збільште фальшпанель.' : 'Змініть ширину корпусу або кількість секцій.'}`);
@@ -54,7 +63,7 @@ export function calc(it: Item, cat: CatalogItem[]): Result {
     return { x, c, fit, why, inner } }).filter(Boolean) as Result['extras'];
   for (const e of extras) { const s = r.sections[e.x.section], h = e.c.size?.h; if (!s || !h || CARDS.get(e.c.code)?.req?.zone) continue; const lo = r.geometry.IZ + e.x.y, hi = lo + h, q = s.shelves.find((z: any) => z.y < hi - 1 && z.y + T > lo + 1); if (q) r.warnings.push(`Секція ${e.x.section + 1}, ${e.c.name}: зайнято полицею на ${Math.round(q.y - r.geometry.IZ)} мм, посуньте товар або полицю.`); else if (hi > r.geometry.IZ + r.geometry.Hi + 1) r.warnings.push(`Секція ${e.x.section + 1}, ${e.c.name}: вище за секцію.`) }
   for (const e of extras) if (e.fit === 'bad') errors.push(`Секція ${e.x.section + 1}, ${e.c.name}: ${e.why}`);
-  const d = drill(r, it.config.open === 'handle' && it.config.doors === '1' ? it.handle : null); errors.push(...d.errors);
+  const d = drill(r, c0.open === 'handle' && it.config.doors === '1' ? it.handle : null); errors.push(...d.errors);
   if (it.config.open === 'handle' && it.config.doors === '1' && r.sections.some((q: any) => q.drawers.length)) r.warnings.push('Шухляди за дверима: від їхнього фасаду до дверей близько 10 мм, звичайна скоба не стане. Візьміть врізну чи торцеву ручку або зробіть виріз у фасаді шухляди.');
   if (it.config.open === 'handle' && it.config.doors === '1') { const w = Math.min(...r.sections.filter((q: any) => q.drawers.length).map((q: any) => q.box_width || r.geometry.S)); if (isFinite(w) && it.handle.cc > w - 60) r.warnings.push(`Ручка з міжцентровою ${it.handle.cc} мм не стає на внутрішню шухляду ${Math.round(w)} мм, а ціну пораховано за однакові ручки всюди: для шухляд візьміть іншу.`) }
   { const h = c0.hinge && HINGES[String(c0.hinge)]; if (h && it.config.doors === '1') { const n = r.hardware.filter((x: any) => /^Петля/.test(x.name)).map((x: any) => x.name).filter((x: string) => (/напівнакладна/.test(x) && h.h == null) || (/^Петля накладна/.test(x) && h.full == null)); if (n.length) r.warnings.push(`${h.name}: ціни для ${/напів/.test(n[0]) ? 'напівнакладної' : 'накладної'} завіси немає, у сумі оцінка.`) } }

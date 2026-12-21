@@ -1,9 +1,9 @@
-import { useSyncExternalStore } from 'react'; import type { Db, Item } from './domain/types'; import { uid } from './domain/types'; import { SEED } from './domain/catalog'; import { mergeViyar } from './domain/viyar'; import type { CatalogItem } from './domain/types'; import { newItem } from './domain/calc';
+import { useSyncExternalStore } from 'react'; import type { Db, Item } from './domain/types'; import { uid } from './domain/types'; import { SEED } from './domain/catalog'; import { mergeViyar } from './domain/viyar'; import type { CatalogItem } from './domain/types'; import { newItem, setStock } from './domain/calc';
 const now = () => new Date().toISOString();
 const snap = (i: Item) => { const { history, pos, photos, printed, rev, ...s } = i; void history; void pos; void photos; void printed; void rev; return JSON.stringify(s) };
 export const start = (i: Item): Item => ({ ...i, history: [{ rev: i.rev, text: 'Створено', at: now(), snap: snap(i) }], pos: 0 });
 function demo(): Db { const i = start(newItem('shafa', 1)), c = { id: uid(), name: 'Приклад клієнта', phone: '', address: 'Ужгород', source: 'Інше', note: 'Можна видалити' }; return { clients: [c], orders: [{ id: uid(), no: 1, clientId: c.id, title: 'Шафа у спальню', status: 'design', created: now(), due: '', note: '', itemIds: [i.id], log: [{ at: now(), text: 'Створено' }] }], items: [i], catalog: SEED, nextNo: 2 } }
-let db: Db = demo(), ready = false, saveErr = ''; let seen: CatalogItem[] | null = null; const subs = new Set<() => void>(), ping = () => subs.forEach(f => f());
+let db: Db = demo(), ready = false, saveErr = ''; let seen: CatalogItem[] | null = null; const subs = new Set<() => void>(), ping = () => { setStock(db.stock || []); subs.forEach(f => f()) };
 let idb: Promise<IDBDatabase> | null = null; const open = () => idb ||= new Promise((ok, no) => { const q = indexedDB.open('maisternia', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error) });
 const kv = async (m: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest) => { const d = await open(); return new Promise<any>((ok, no) => { const q = f(d.transaction('kv', m).objectStore('kv')); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error) }) };
 /** Свіжі дані ВіЯру не затирають власні товари й правки (own). */

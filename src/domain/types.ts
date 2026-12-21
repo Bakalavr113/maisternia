@@ -1,12 +1,14 @@
 export type Status = 'lead' | 'measure' | 'design' | 'offer' | 'agreed' | 'production' | 'assembly' | 'done' | 'lost';
 export const STATUSES: [Status, string][] = [['lead', 'Заявка'], ['measure', 'Замір'], ['design', 'Проєкт'], ['offer', 'Пропозиція'], ['agreed', 'Погоджено'], ['production', 'Виробництво'], ['assembly', 'Збирання'], ['done', 'Здано'], ['lost', 'Відмова']];
 export interface Client { id: string; name: string; phone: string; address: string; source: string; note: string }
-export interface Order { id: string; no: number; clientId: string; title: string; status: Status; created: string; due: string; note: string; itemIds: string[]; log: { at: string; text: string }[] }
+export interface Order { id: string; no: number; clientId: string; title: string; status: Status; created: string; due: string; note: string; itemIds: string[]; /** умови пропозиції: заповнює майстер, порожнє не друкується */ offer?: { firm: string; days: string; prepay: string; until: string; note: string }; log: { at: string; text: string }[] }
 export interface CustomSection { shelves: { h: number; fixed: boolean }[]; rails: number[]; drawers: { z: number; n: number } | null }
+export interface Led { preset: string; voltage: number; switch?: string }
+export interface Sliding { system: string; n?: number; fill?: string[]; front?: string; kitPrice?: number }
 export interface Config {
   nW: number; nH: number; nD: number; nS: number; secs: string[]; custom?: Record<string, CustomSection>;
   doors: string; open: 'push' | 'handle'; hinge?: string; toFloor: boolean; sidesF: boolean; base: string; topF: number;
-  lvl: string; coef: number; asm: number; usd: number; pH: number; wall?: string; [k: string]: unknown
+  lvl: string; coef: number; asm: number; usd: number; pH: number; wallType?: string; ceilingType?: string; backGap?: number; sideFill?: { l: number; r: number }; skirting?: { h: number; d: number; sides: boolean }; extWall?: boolean; vent?: boolean; router?: { sec: number }; top?: string; cabH?: number; prefab?: string; rail?: string; doorPos?: string; doorFill?: string[]; led?: Led; sliding?: Sliding; useStock?: boolean; floor?: number; [k: string]: unknown
 }
 export interface CatalogItem {
   id: string; kind: 'board' | 'fill' | 'handle' | 'hinge' | 'push' | 'slide' | 'other'; sub: string; name: string; brand: string; code: string; url: string; price: number | null; checked: string;
@@ -23,5 +25,7 @@ export interface Item {
   pushId?: string; slideId?: string; extras: Extra[]; drillBy: 'viyar' | 'self'; articlesOk: boolean; label: { w: number; h: number }; measure: Measure; photos: Photo[];
   rev: number; printed: Record<string, number>; history: { rev: number; text: string; at: string; snap: string }[]; pos: number
 }
-export interface Db { clients: Client[]; orders: Order[]; items: Item[]; catalog: CatalogItem[]; nextNo: number }
+/** Залишок плити на складі майстерні. */
+export interface Rem { id: string; board: string; L: number; W: number; qty: number; from: string; date: string }
+export interface Db { stock?: Rem[];  clients: Client[]; orders: Order[]; items: Item[]; catalog: CatalogItem[]; nextNo: number }
 export const uid = () => Math.random().toString(36).slice(2, 9);

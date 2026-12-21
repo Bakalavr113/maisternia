@@ -840,7 +840,10 @@ function run(spec){
     });
     const psuAt=c.led.psuAt||{x:m.W/2,y:m.IZ+m.Hi+T+20,z:-m.D/2};
     const lw=[];L=LED.plan(c.led,anchors,psuAt,lw);m.warn.push(...lw,...L.errors.map(e=>'LED: '+e));
-    steps.splice(steps.length-1,0,...LED.steps(L));
+    // отвори під LED — до збирання корпусу, стрічка й блок — до навішування дверей
+    {const [h,...rest]=LED.steps(L), at=re=>steps.findIndex(s=>re.test(s.t));
+      if(h){const i=at(/^(Зберіть основу|Підготуйте інструмент і місце|Корпус 1)/);steps.splice(i>0?i:1,0,h)}
+      const j=at(/^(Фасади|Навісити фасади|Навісіть фасади|Купе: навісити|Накладні двері: навісити)/);steps.splice(j>0?j:steps.length-1,0,...rest)}
     const lp=c.ledPrices||{}, ledDef=new Set(), lpr=(k,d)=>{if(lp[k]!=null)return +lp[k];ledDef.add(k);return d};
     L.items=[
       ['LED-стрічка '+L.voltage+' В, котушка '+(c.led.reelM||5)+' м',L.hw.strip_reels,lpr('reel',600)],

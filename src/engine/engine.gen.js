@@ -37,6 +37,8 @@ function plan(cfg,anchors,psuAt,warn){
   const V=+cfg.voltage||24, wpm=+cfg.wPerM||9.6, step=+cfg.cutStep||(V===12?50:100);
   const out={voltage:V,wPerM:wpm,cutStep:step,zones:[],psus:[],holes:[],hw:{},runRule:RUN_MAX[V]||null,errors:[]};
   const zs=cfg.zones||[];
+  // вертикальна зона прив'язана до грані стінки: отвір зсуваємо в секцію на 45 мм: не зачепити торець перегородки й конфірмат, що заходить у дах на 32 мм
+  const hx=(at,x)=>Math.round(x+(/:side$/.test(at)?45:/:sideR$/.test(at)?-45:0));
   let sensorsMaxW=cfg.switchMaxW||{};
   for(const [i,z0] of zs.entries()){
     const z=Object.assign({kind:'strip_surface',switch:'none'},z0);
@@ -71,7 +73,7 @@ function plan(cfg,anchors,psuAt,warn){
     // отвір під світильники
     if(K.hole)out.holes.push({zone:i+1,panel:a.panel,x:Math.round(a.x),what:'Отвір під світильник',d:+z.holeD,depth:z.holeDepth||null,qty:count,face:'face',note:`рівномірно по зоні ${z.len||a.len} мм з центром ${Math.round(a.x)} мм від лівого краю виробу`});
     // отвір під кабель — у панель, через яку йде кабель до БЖ
-    out.holes.push({zone:i+1,panel:a.cablePanel||a.panel,x:Math.round(a.x),what:'Отвір під кабель',d:+cfg.cableHole||10,depth:'наскрізь',qty:1,face:'face',note:`${Math.round(a.x)} мм від лівого краю виробу, 40 мм від заднього краю`});
+    out.holes.push({zone:i+1,panel:a.cablePanel||a.panel,x:hx(z.at,a.x),what:'Отвір під кабель',d:+cfg.cableHole||10,depth:'наскрізь',qty:1,face:'face',note:`${hx(z.at,a.x)} мм від лівого краю виробу, 40 мм від заднього краю`});
     out.zones.push(zone);
   }
   // групи вимикачів: зони з однаковим group комутуються одним вимикачем
@@ -88,7 +90,7 @@ function plan(cfg,anchors,psuAt,warn){
     if(lim==null)out.errors.push(`Вимикач «${S.name}» (зони ${v.zones.join(', ')}): задайте led.switchMaxW.${v.switch} з паспорта.`);
     else if(v.W>lim)out.errors.push(`Вимикач «${S.name}» комутує ${sw.W} Вт, а межа ${lim} Вт — розділіть зони або візьміть реле/потужніший датчик.`);
     else if(user==null&&lim!==Infinity)warn.push(`Межа вимикача «${S.name}» ${lim} Вт — типовий орієнтир (${S.src}); звірте з паспортом обраної моделі.`);
-    if(S.hole){const zz=out.zones.find(z=>z.i===v.zones[0]);const a=anchors[zz.at];{const n=S.sensors||1;for(let k=0;k<n;k++){const xs=Math.round(a.x+(n>1?(k?1:-1)*Math.min(150,(a.len||300)/4):0));out.holes.push({zone:zz.i,panel:a.switchPanel||a.panel,x:xs,what:'Отвір під '+S.name.toLowerCase(),d:S.hole,depth:S.depth,qty:1,face:S.face,note:(S.face==='edge'?'у передньому торці, по центру товщини (стінка ≥ 4 мм), ':'з лицьового боку, ')+`${xs} мм від лівого краю виробу`})}}}
+    if(S.hole){const zz=out.zones.find(z=>z.i===v.zones[0]);const a=anchors[zz.at];{const n=S.sensors||1;for(let k=0;k<n;k++){const xs=hx(zz.at,a.x+(n>1?(k?1:-1)*Math.min(150,(a.len||300)/4):0));out.holes.push({zone:zz.i,panel:a.switchPanel||a.panel,x:xs,what:'Отвір під '+S.name.toLowerCase(),d:S.hole,depth:S.depth,qty:1,face:S.face,note:(S.face==='edge'?'у передньому торці, по центру товщини (стінка ≥ 4 мм), ':'з лицьового боку, ')+`${xs} мм від лівого краю виробу`})}}}
     out.switches.push(sw);
   }
   // БЖ: найменший стандартний >= навантаження / 0,8; якщо більше за максимальний — кілька
@@ -1223,7 +1225,10 @@ function run(spec){
     });
     const psuAt=c.led.psuAt||{x:m.W/2,y:m.IZ+m.Hi+T+20,z:-m.D/2};
     const lw=[];L=LED.plan(c.led,anchors,psuAt,lw);m.warn.push(...lw,...L.errors.map(e=>'LED: '+e));
-    steps.splice(steps.length-1,0,...LED.steps(L));
+    // отвори під LED — до збирання корпусу, стрічка й блок — до навішування дверей
+    {const [h,...rest]=LED.steps(L), at=re=>steps.findIndex(s=>re.test(s.t));
+      if(h){const i=at(/^(Зберіть основу|Підготуйте інструмент і місце|Корпус 1)/);steps.splice(i>0?i:1,0,h)}
+      const j=at(/^(Фасади|Навісити фасади|Навісіть фасади|Купе: навісити|Накладні двері: навісити)/);steps.splice(j>0?j:steps.length-1,0,...rest)}
     const lp=c.ledPrices||{}, ledDef=new Set(), lpr=(k,d)=>{if(lp[k]!=null)return +lp[k];ledDef.add(k);return d};
     L.items=[
       ['LED-стрічка '+L.voltage+' В, котушка '+(c.led.reelM||5)+' м',L.hw.strip_reels,lpr('reel',600)],
