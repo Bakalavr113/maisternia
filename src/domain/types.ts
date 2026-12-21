@@ -1,0 +1,26 @@
+export type Status = 'lead' | 'measure' | 'design' | 'offer' | 'agreed' | 'production' | 'assembly' | 'done' | 'lost';
+export const STATUSES: [Status, string][] = [['lead', 'Заявка'], ['measure', 'Замір'], ['design', 'Проєкт'], ['offer', 'Пропозиція'], ['agreed', 'Погоджено'], ['production', 'Виробництво'], ['assembly', 'Збирання'], ['done', 'Здано'], ['lost', 'Відмова']];
+export interface Client { id: string; name: string; phone: string; address: string; source: string; note: string }
+export interface Order { id: string; no: number; clientId: string; title: string; status: Status; created: string; due: string; note: string; itemIds: string[]; log: { at: string; text: string }[] }
+export interface CustomSection { shelves: { h: number; fixed: boolean }[]; rails: number[]; drawers: { z: number; n: number } | null }
+export interface Config {
+  nW: number; nH: number; nD: number; nS: number; secs: string[]; custom?: Record<string, CustomSection>;
+  doors: string; open: 'push' | 'handle'; hinge?: string; toFloor: boolean; sidesF: boolean; base: string; topF: number;
+  lvl: string; coef: number; asm: number; usd: number; pH: number; wall?: string; [k: string]: unknown
+}
+export interface CatalogItem {
+  id: string; kind: 'board' | 'fill' | 'handle' | 'hinge' | 'push' | 'slide' | 'other'; sub: string; name: string; brand: string; code: string; url: string; price: number | null; checked: string;
+  thickness?: number; sheet?: [number, number]; color?: string; grain?: boolean;
+  /** потрібна внутрішня ширина секції, мм */ fit?: [number, number]; size?: { w?: number; h?: number; d?: number }; cc?: number; needs?: string; hingeId?: string; own?: boolean
+}
+export interface Extra { id: string; itemId: string; section: number; qty: number; y: number }
+export interface WallPoint { h: number; left: number | null; right: number | null }
+export interface Measure { walls: WallPoint[]; heights: (number | null)[]; depths: (number | null)[]; gap: number; sockets: { x: number; y: number; w: number; h: number; d: number; type: string }[] }
+export interface Photo { id: string; name: string; data: string }
+export interface Item {
+  id: string; type: string; code: string; name: string; config: Config; body: string; front: string; handle: { itemId: string | null; type: string; cc: number };
+  extras: Extra[]; drillBy: 'viyar' | 'self'; articlesOk: boolean; label: { w: number; h: number }; measure: Measure; photos: Photo[];
+  rev: number; printed: Record<string, number>; history: { rev: number; text: string; at: string; snap: string }[]; pos: number
+}
+export interface Db { clients: Client[]; orders: Order[]; items: Item[]; catalog: CatalogItem[]; nextNo: number }
+export const uid = () => Math.random().toString(36).slice(2, 9);

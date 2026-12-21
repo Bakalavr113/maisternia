@@ -1,0 +1,896 @@
+// Рушій розрахунку шафи. Згенеровано з конфігуратора — та сама логіка, ті самі цифри.
+'use strict';
+const T=18, PL=80, XT=require('./extras.js'), WL=require('./walls.js');
+let SW=2800, SH=2070, TRIM=10;
+let KERF=4;
+const DECORS=[
+  {id:'white',name:'Білий',c:'#f2f0eb',grain:false},
+  {id:'cash',name:'Кашемір',c:'#cbbfb0',grain:false},
+  {id:'graph',name:'Графіт',c:'#4b4a48',grain:false},
+  {id:'olive',name:'Оливковий',c:'#7a7c58',grain:false},
+  {id:'oak',name:'Дуб світлий',c:'#ccb08c',grain:true},
+  {id:'walnut',name:'Горіх',c:'#8a6a4f',grain:true}];
+const HW={hinge:[60,150,320],slide:[180,330,600],push:[120,260,700],handle:[60,150,400],hingeHalf:[80,190,380],rail:[150,220,450],holder:[20,40,90],leg:[30,45,90],pin:[2,4,8],tie:[8,12,20],iron:[5800,7200,7200],hingeInset:[90,200,380],hingeAlu:[180,250,380],glassFront:[4500,6000,8500],glassShelf:[350,420,520],railPull:[250,420,900],pullShoes:[2600,3200,4200],pullTrousers:[950,950,1900],pullBasket:[2723,2723,3500],lift:[1187,1776,3500],mill:[60,80,100],conf:[1.3,1.3,1.3],cap:[.5,.5,.5],misc:[250,300,400]};
+const TIERS={
+  b:{name:'Бюджет',lvl:'0',pC:3000,pF:3000,sEdge:61.98,open:'handle',board:'Kronospan / Swiss Krono 18 мм',edge:'ПВХ 2 мм, звичайний клей',joint:'конфірмати з заглушками',slides:'кулькові телескопічні 45 мм (короб = внутр. ширина − 25 мм)',hinge:'GTV / Muller з доводчиком',back:'ДВП 3 мм на цвяхах'},
+  m:{name:'Середній',lvl:'1',pC:3300,pF:3300,sEdge:69,open:'push',board:'Kronospan / Swiss Krono 18 мм',edge:'ПВХ 2 мм на ПУР-клеї',joint:'конфірмати із заглушками в тон (рафікси на видимих полицях — опція, присадку під них цей розрахунок не генерує)',slides:'кулькові повного висуву 45 мм з доводчиком (короб = внутр. ширина − 25 мм)',hinge:'Hettich / GTV без пружини + push-to-open',back:'HDF 3 мм у паз'},
+  p:{name:'Преміум',lvl:'2',pC:5000,pF:5300,sEdge:87,open:'push',board:'Egger 18 мм',edge:'лазерна крайка, без видимого шва',joint:'конфірмати із заглушками в тон (мініфікси/рафікси — опція, присадку під них цей розрахунок не генерує)',slides:'кулькові повного висуву 45 мм з доводчиком або push (Tandembox / Movento / Quadro потребують іншої геометрії короба — рушій її не генерує)',hinge:'Blum CLIP top без пружини + TIP-ON (довга версія)',back:'HDF 3 мм у паз'}};
+const mm=n=>(Math.round(n*10)/10).toString().replace('.',',');
+const fm=n=>Math.round(n).toLocaleString('uk-UA');
+let cfg={}, stock=[];
+// Розсувні двері (doors:'2'): нижньоопорна система з алюмінієвою рамкою всередині корпусу.
+// Формули — лише з таблиці обраної системи: w=(W0+ov·(n−1)−2·h1)/n, h=H0−dH; наповнення w−fw, h−fh.
+// versal_*: https://cdn.mdm-complect.ru/img_catalog/cupe/versal/raschet-Versal.pdf
+// starke (Віяр): формул у відкритому доступі не знайдено — розміри рахує ViyarPro; до внесення sliding.calc тут лише орієнтир.
+const SLIDE={
+  versal_0621:{name:'Версаль Алюм, асиметрична ручка 0621',ov:26,dH:40,fw:37,fh:60,gw:40,gh:64,pw:50,track:2},
+  versal_0606:{name:'Версаль Алюм, симетрична ручка 0606',ov:32,dH:40,fw:49,fh:60,gw:52,gh:64,pw:62,track:2},
+  // Starke: коефіцієнти відновлено з контрольних розрахунків калькулятора https://vestrum.ua/system-wardrobe (21.12.2026,
+  // проріз 1800×2400, 2–5 дверей, ЛДСП 10 мм і дзеркало): w=(W0+ov·(n−1))/n, h=H0−42, ЛДСП h−70, скло на 3 мм менше.
+  ...Object.fromEntries([['lux','Люкс',26,36,19],['prestige','Престиж',40,42,19],['slim','Slim',33,25,10],['slim_line','Slim Line',33,25,10],['quadro','Квадро',50,65,10],['combi','Комбі',39,45,10],['combi_line','Combi Line',34,38,10]]
+    .map(([k,nm,ov,fw,X])=>['starke_'+k,{name:'Starke '+nm,ov,dH:42,fw,fh:70,gw:fw+3,gh:73,pw:fw,track:0,brush:0,X,maxDist:700}]))};
+SLIDE.starke=SLIDE.starke_lux;
+// Каталог петель: ціни сторінок 21.12.2026 (viyar.ua, epicentrk.ua) або проєкту 1740 від 16.12.2026. h — напівнакладна; null — ціну не знайдено.
+// spring:false — для push-to-open; soft — вбудований доводчик.
+const HINGES={
+  muller_slide:{name:'Muller Slide-On 110°',full:20.10,h:null,angle:110,soft:false,spring:false,lvl:'економ',use:'з push-to-open; знімається викруткою'},
+  muller_clip:{name:'Muller Profi Line Clip-On 110°',full:null,h:38.04,angle:110,soft:false,spring:true,lvl:'економ',use:'з ручкою, без доводчика; швидке клацання'},
+  muller_soft:{name:'Muller Profi Line 3D SoftPlus 105°',full:null,h:83.04,angle:105,soft:true,spring:true,lvl:'середній',use:'з ручкою, тихе закривання, регулювання у 3 площинах'},
+  sensys_push:{name:'Hettich Sensys без пружини 110°',full:65.04,h:144.48,angle:110,soft:false,spring:false,lvl:'середній',use:'з push-to-open'},
+  sensys_soft:{name:'Hettich Sensys 8645i 110°',full:162.96,h:162.06,angle:110,soft:true,spring:true,lvl:'преміум',use:'з ручкою, тихе закривання'},
+  sensys_165:{name:'Hettich Sensys 8657i 165°',full:318.66,h:null,angle:165,soft:true,spring:true,lvl:'преміум',use:'широке відкривання: внутрішні шухляди, кут'},
+  blum_soft:{name:'Blum CLIP top BLUMOTION 110° (71B3550 / 71B3650)',full:172.20,h:234.30,angle:110,soft:true,spring:true,lvl:'преміум',use:'з ручкою, тихе закривання'}};
+// Накладні верхньоопорні двері (doors:'3') перед корпусом. Формули — таблиці Віяра:
+// glatt: files.viyar.ua/file/instrukcii/starke/raschet-rs-glatt.xlsx; topline_l: .../hettich/tl_l.proschet.dlya_2_i_3_dvernogo_shkafa.xlsx
+// Числа: D — глибина з дверима, td — товщина дверей, t — боковина, A — накладання дверей на боковину (TopLine), EB — монтажний розмір.
+// dm — кг/м³ ЛДСП з тих самих таблиць; stop — на скільки двері не доходять до повного суміщення.
+const ebOf=td=>td<=17?28:td<=20?31:td<=23?34:td<=26?37:52;
+const TOPRUN={
+  glatt:{name:'Starke Glatt',wMin:700,wMax:1500,hMax:2700,kgMax:80,tdMin:16,tdMax:46,rise:70,ceil:90,doorUp:60,
+    geo:(D,td)=>({side:D-2*td-16,big:td+8,rf:1,rb:1,gap:8,step:td+8}), w:(W,t,A,n)=>W/n+10, A:t=>t, stop:()=>35, track:L=>L-1,
+    price:'viyar.ua, Київ, 20.12.2026',
+    items:(n,L,dr)=>[[`Комплект Starke Glatt на ${n} двері (арт. ${n===2?33288:33287})`,1,n===2?6197.70:7360.98,'kit'],['Напрямна верхня Glatt 5,2 м (арт. 37355)',1,2605.20,'top'],['Напрямна нижня Glatt 5,2 м (арт. 37356)',1,3452.59,'bottom'],['Вирівнювач дверей Starke 2,7 м',2*n,434.76,'straight'],...(n===3?[['Доводчик середніх дверей (арт. 33290)',1,1275.96,'midclose']]:[])]},
+  topline_l:{name:'Hettich TopLine L',wMin:550,wMax:1500,hMax:2600,kgMax:50,tdMin:10,tdMax:41,rise:0,ceil:30,doorUp:0,
+    geo:(D,td)=>({side:D-td-ebOf(td)-6,big:ebOf(td),rf:18.5,rb:2,gap:6,step:ebOf(td)}), w:(W,t,A,n)=>Math.ceil((W-2*t+2*A)/n+(n===2?15:20)), A:()=>16, stop:n=>n===2?68:45, track:L=>L-2,
+    price:'prom.ua, 18.12.2026',
+    items:(n,L,front)=>[[`Комплект TopLine L на ${n} двері${n===2?(front==='left'?', передні ліві (9242711)':', передні праві (9242712)'):' (9242713)'}`,1,n===2?(front==='left'?4798.63:4518):6152,'kit'],[`Комплект профілів TopLine L ${L<=2300?'2,3 м (9277164)':'4 м (9277167)'}`,1,L<=2300?4396:7403,'top'],[`Доводчики Silent System на зачинення, ${n} двері`,1,n===2?2886:5381,'close']]}};
+const SZONE=100; // мм глибини під двері й напрямні (viyar.ua, стаття про системи Starke)
+const SPR={trackTop:[260,320,420],trackBottom:[200,250,330],handle:[190,240,320],horizTop:[110,140,190],horizBottom:[150,190,250],rollers:[180,182,350],brush:[12,15,20],stopper:[40,50,70],mirror:[900,1100,1400]};
+const tracksOf=n=>n===2?[1,1]:n===3?[2,1]:n===4?[2,2]:[Math.ceil(n/2),Math.floor(n/2)];
+// запас, мм, з яким можна повністю відкрити проміжок [a,b]: двері кожної колії розходяться вліво й управо. Від'ємний — перекрито.
+function windowSlack(a,b,W0,w,n,e){ // e — щілина під шлегель біля боковин: двері далі не йдуть
+  return Math.min(...tracksOf(n).map(q=>{let best=-1e9;for(let l=0;l<=q;l++)best=Math.max(best,Math.min(l?a-e-l*w:1e9,q-l?W0-e-b-(q-l)*w:1e9));return best}));
+}
+// Поділ на корпуси (модулі): на межі двох корпусів замість перегородки стоять дві стінки по 18 мм.
+// Повертає {cnt:[секцій у кожному корпусі], S, err}. Без потреби (дах/дно влазять у лист) корпус один.
+function splitModules(c,n,W,use){
+  const Sof=M=>(W-(n+M)*T)/n, spread=M=>Array.from({length:M},(_,j)=>Math.floor(n/M)+(j<n%M?1:0));
+  const deck=(q,S)=>q*S+(q-1)*T;
+  if(c.modules!=null){
+    const a=Array.isArray(c.modules)?c.modules.map(Number):null;
+    if(!a||!a.length||a.some(x=>!Number.isInteger(x)||x<1)||a.reduce((p,x)=>p+x,0)!==n)return {cnt:[n],S:Sof(1),err:`config.modules має бути списком кількостей секцій у корпусах із сумою ${n}, наприклад [${spread(Math.min(2,n)).join(', ')}].`};
+    return {cnt:a,S:Sof(a.length)};
+  }
+  for(let M=1;M<=n;M++){const cnt=spread(M),S=Sof(M);if(deck(cnt[0],S)<=use)return {cnt,S}}
+  return {cnt:spread(n),S:Sof(n),err:`Навіть поділ на ${n} корпусів не вкладає дах і дно в лист (${use} мм): додайте секції.`};
+}
+// Стики довгої смуги [x0,x1]: лише в дозволених точках. Мінімум частин, кожна ≤ use; спершу стики на межі корпусів, далі — найрівніший поділ.
+function splitRun(x0,x1,cands,seams,use){
+  if(x1-x0<=use&&!seams.length)return [];
+  const seg=js=>{const p=[x0,...js,x1];return p.slice(1).map((v,i)=>v-p[i])}, ok=js=>seg(js).every(l=>l<=use+1e-6);
+  if(ok(seams))return seams.slice();
+  const rest=cands.filter(x=>!seams.includes(x));let best=null;
+  const rec=(i,cur)=>{
+    if(best&&cur.length>best.js.length-seams.length)return;
+    const js=[...seams,...cur].sort((a,b)=>a-b);
+    if(ok(js)){const mx=Math.max(...seg(js));if(!best||js.length<best.js.length||mx<best.mx-1e-6)best={js,mx};return}
+    for(let j=i;j<rest.length;j++)rec(j+1,[...cur,rest[j]]);
+  };
+  rec(0,[]);
+  return best?best.js:null;
+}
+const ceilOf=c=>{const q=c.sliding||{}, k=TOPRUN[q.system||'glatt']||TOPRUN.glatt;return Math.max(k===TOPRUN.glatt?k.ceil:0,q.ceilingGap!=null?+q.ceilingGap:k.ceil)};
+function build(c){
+  const n=+c.nS, warn=[];
+  const KT0=c.doors==='3', F=!KT0&&c.top!=='free'&&c.topF>0?c.topF:0, SF=KT0||c.base==='sides';
+  const SFL=c.sideFill||{}, FREE=c.top==='free'&&!KT0, GB=+c.backGap||0, INSET=c.doors==='1'&&c.doorPos==='inset', INS=(INSET?20:0)+(c.led&&c.led.preset==='partitions'?20:0); // INS — додатковий відступ полиць углиб
+  const W=c.nW-10-(+SFL.l||0)-(+SFL.r||0), H=(FREE?(+c.cabH||2200):c.nH-(KT0?ceilOf(c):F||10))-PL, KP=c.doors==='2', KTS=c.doors==='3'?TOPRUN[(c.sliding||{}).system||'glatt']||TOPRUN.glatt:null, DT=Math.min(c.nD-10-(+c.backGap||0),c.maxD||650), KG=KTS?KTS.geo(DT,T):null, D=KTS?KG.side:KP?DT:Math.min(c.nD-25-GB+(INSET?20:0),c.maxD||580), OFF=KTS?KG.rf:KP?SZONE:0, PD=D-OFF, RF=KTS?KG.rf:0, RB=KTS?KG.rb:0; // PD — глибина перегородок; у купе вони відступають на зону дверей
+  const USE=SW-2*TRIM, sp=splitModules(c,n,W,USE), errs=[];
+  if(sp.err)errs.push(sp.err);
+  const Hi=H-2*T, S=sp.S, IZ=PL+T, SD=PD-20-INS, OFS=OFF+INS, M=sp.cnt.length;
+  // корпуси: a..b — секції, X — лівий край, W — ширина
+  const mods=[];{let a=0,X=0;sp.cnt.forEach((q,j)=>{const w=q*S+(q+1)*T;mods.push({j,a,b:a+q-1,n:q,X,W:w});a+=q;X+=w})}
+  const modOf=k=>mods.find(q=>k>=q.a&&k<=q.b), mc=(code,q)=>M>1?code+(q.j+1):code, mt=q=>M>1?`, корпус ${q.j+1}`:'';
+  const seams=mods.slice(1).map(q=>q.X);
+  const KQ=c.sliding||{}, RISE=KTS?KTS.rise:0; let ktN=0, bigSide=null;
+  if(KTS){
+    if(KQ.system&&!TOPRUN[KQ.system])errs.push(`sliding.system «${KQ.system}» не підходить для накладних дверей: ${Object.keys(TOPRUN).join(', ')}.`);
+    if(M>1)errs.push(`Накладні двері ${KTS.name}: дах і дно мають бути суцільні, а ${Math.round(W-2*T)} мм не влазить у лист (${USE} мм). Поставте дві окремі шафи поруч — кожна своїм проєктом.`);
+    if(c.topF>0)warn.push(`Фальшпанель зверху (${c.topF} мм) не враховано: над корпусом ходять ролики ${KTS.name}.`);
+  }
+  const boxes=[], parts=[], anims=[];
+  const hw={hingeFull:0,hingeHalf:0,hingeInset:0,hingeAlu:0,glassShelf:0,railPull:0,pullShoes:0,pullTrousers:0,pullBasket:0,lift:0,mill:0,push:0,handle:0,slide:0,rail:0,railMM:0,railCuts:[],holder:0,leg:0,pin:0,conf:0,tie:0,iron:0};
+  const sec=Array.from({length:n},()=>({shelves:[],rails:[],dz:null,drw:[],bw:0}));
+  const lab=[], SM=c.sidesF?'F':'C';
+  const label=(code,name,L,Wd,mat,e,where,extra={})=>lab.push(Object.assign({code,name,L,W:Wd,mat,e,where},extra));
+  if(FREE&&PL+H>c.nH-10)errs.push(`Шафа ${PL+H} мм не стане під стелею ${c.nH} мм: зменште cabH.`);
+  if(c.top==='free'&&KT0)warn.push('top: "free" для накладних дверей не діє: висоту задає ceilingGap.');
+  if(SD<200)errs.push(`Глибина полиць ${Math.round(SD)} мм: замало. Зменште backGap або збільште глибину ніші.`);
+  if(c.nD<500)warn.push('Глибина ніші менша за 500 мм: плічка стоятимуть навскіс.');
+  if(S>700)warn.push(`Секція ${Math.round(S)} мм: полиці з ЛДСП 18 мм прогинатимуться, додайте секцію.`);
+  if(S<300)warn.push('Секції вужчі за 300 мм: зменште кількість секцій.');
+  const part=(name,L,Wd,mat,e,qty=1)=>parts.push({name,L,W:Wd,mat,e,qty});
+  const box=(name,x,y,z,w,h,d,mat,grp,code)=>{const b={name,x,y,z,w,h,d,mat,grp,code};boxes.push(b);return b};
+  const sx=k=>{const q=modOf(Math.min(k,n-1));return q.X+T+(k-q.a)*(S+T)};
+  const isP=k=>k>0&&k<n&&!mods.some(q=>q.a===k); // чи є між секціями k і k+1 перегородка (а не стик корпусів)
+  // накладні двері: ширина, кількість, проміжки, які відкриваються повністю
+  const kA=KTS?(KQ.overlay!=null&&KTS===TOPRUN.topline_l?+KQ.overlay:KTS.A(T)):0, kx=T-kA, kH=KTS?H+(KTS===TOPRUN.glatt?90:30):0;
+  const kWin=(n2,w)=>{const s=KTS.stop(n2), W2=W;return n2===2?[[T,W2-kx-w-s],[kx+w+s,W2-T]]:[[T,W2/2-w/2-s],[kx+w+s,W2-kx-w-s],[W2/2+w/2+s,W2-T]]};
+  const kFit=(k,n2,w)=>kWin(n2,w).some(z=>sx(k)>=z[0]-.05&&sx(k)+S<=z[1]+.05), kKg=w=>w*kH*T/1e9*671;
+  if(KTS){
+    const zs=[];for(let k=0;k<n;k++)if(['drawers','iron'].includes(c.secs[k]))zs.push(k);
+    const sc=n2=>{const w=KTS.w(W,T,kA,n2);return (w>KTS.wMax||w<KTS.wMin?1e4:0)+(kKg(w)>KTS.kgMax?1e4:0)+zs.filter(k=>!kFit(k,n2,w)).length*1e3+(kH/w>3?50:0)+n2};
+    ktN=KQ.n!=null?+KQ.n:sc(2)<=sc(3)?2:3;
+    if(ktN!==2&&ktN!==3){errs.push('Накладних дверей може бути 2 або 3.');ktN=2}
+    bigSide=ktN===2?(KQ.front==='left'?'left':'right'):null;
+  }
+  // корпус
+  const GAP=10, sY=SF?GAP:PL, sH=SF?H+PL-GAP+RISE:H;
+  const wSide=SF?', до підлоги (10 мм над підлогою для вирівнювання опорами)':'';
+  // крайні стінки — у декорі боковин (до підлоги, якщо base='sides'); стінки на стику корпусів приховані: декор корпусу, на ніжках, щоб цоколь ішов суцільно
+  const sideDefs=[];
+  for(const q of mods){
+    const sd=(l,x)=>{const outer=l?q.j===0:q.j===M-1, y=outer?sY:PL, h=outer?sH:H, mat=outer?SM:'C';
+      const nm=l?'Боковина ліва':'Боковина права', wh=(l?'ліва стінка':'права стінка')+(M>1?` корпусу ${q.j+1}`:'')+(outer?wSide:', на стику корпусів');
+      sideDefs.push({l,q,x,y,h,mat,outer,nm,wh,ex:bigSide===(l?'left':'right')?KG.big:0,code:mc(l?'БЛ':'БП',q)})};
+    sd(true,q.X);sd(false,q.X+q.W-T);
+  }
+  for(const d of sideDefs)box(d.nm,d.x,d.y,-D,T,d.h,D+d.ex,d.mat,0,d.code);
+  part('Боковина',sH,D,SM,[2,0,0,0],bigSide?1:2);if(bigSide)part('Боковина велика (біля передніх дверей)',sH,D+KG.big,SM,[2,0,0,0]);
+  if(M>1)part('Боковина на стику корпусів',H,D,'C',[2,0,0,0],2*(M-1));
+  for(const d of sideDefs)label(d.code,d.nm+mt(d.q),d.h,D+d.ex,d.mat,[2,0,0,0],d.wh+(d.ex?`, глибша за другу на ${mm(d.ex)} мм`:''));
+  for(const q of mods){label(mc('ДХ',q),'Дах'+mt(q),q.W-2*T,D-RF,'C',[2,0,0,0],'верх корпусу'+(M>1?' '+(q.j+1):''));label(mc('ДН',q),'Дно'+mt(q),q.W-2*T,D-RB,'C',[2,0,0,0],'низ корпусу'+(M>1?' '+(q.j+1):''))}
+  for(let k=1;k<n;k++)if(isP(k))label('ПР'+k,'Перегородка '+k,Hi,PD,'C',[2,0,0,0],`між секціями ${k} і ${k+1}`);
+  // задня стінка: кожен корпус окремо, стики — на перегородках
+  const backs=[], backK=mods.map(q=>Math.ceil(q.W/(SH-2*TRIM-10)));
+  mods.forEach((q,mi)=>{
+    const k=backK[mi], cuts=[0];
+    for(let j=1;j<k;j++){const tgt=j*q.W/k;let best=tgt;let dmin=1e9;for(let z=q.a+1;z<=q.b;z++){const cx=sx(z)-T/2-q.X;if(Math.abs(cx-tgt)<dmin){dmin=Math.abs(cx-tgt);best=cx}}cuts.push(best)}
+    cuts.push(q.W);
+    for(let j=0;j<k;j++)backs.push({q,j,k,x:q.X+cuts[j],w:cuts[j+1]-cuts[j]});
+    if(k>1)warn.push(`Задня стінка ${Math.round(q.W)} мм${mt(q)} ширша за лист ДВП: поділено на ${k} частини зі стиком на перегородці${q.n>1?'':' (перегородок немає — стик на рейці)'}.`);
+  });
+  backs.forEach((z,i)=>{z.code=backs.length>1?'ЗС'+(i+1):'ЗС';label(z.code,'Задня стінка ДВП'+(backs.length>1?' '+(i+1):''),H,z.w,'H',[0,0,0,0],'тил корпусу'+(M>1?' '+(z.q.j+1):'')+(z.k>1?`, частина ${z.j+1} з ${z.k}`:''),{mod:z.q.j})});
+  // цоколь: від боковини до боковини або на всю ширину; стик — лише над опорою (межа корпусів або перегородка), з двох боків стику по ніжці
+  const supp=[];for(let k=1;k<n;k++)supp.push(isP(k)?sx(k)-T/2:modOf(k).X);
+  const px0=SF?T:0, px1=SF?W-T:W;
+  let pj=splitRun(px0,px1,supp,seams,USE);
+  if(!pj){errs.push(`Цоколь ${Math.round(px1-px0)} мм не ділиться на частини до ${USE} мм зі стиком над опорою: додайте секцію.`);pj=[]}
+  const pp=[px0,...pj,px1], JE=[1,1]; // торці на стику — крайка 0,5 мм, щоб не кришились і не набухали
+  const strips=(p,h,mat,e0,code,nm,wh)=>p.slice(1).map((x1,i)=>{const L=x1-p[i], many=p.length>2, e=[e0,0,i>0?JE[0]:0,i<p.length-2?JE[1]:0];
+    const o={code:many?code+(i+1):code,x:p[i],L};label(o.code,nm+(many?` ${i+1}`:''),L,h,mat,e,wh+(many?`, частина ${i+1} з ${p.length-1}`:''));part(nm+(many?` ${i+1}`:''),L,h,mat,e);return o});
+  for(const q of mods){box('Дно',q.X+T,PL,-D,q.W-2*T,T,D-RB,'C',0,mc('ДН',q));box('Дах',q.X+T,PL+H-T,-D,q.W-2*T,T,D-RF,'C',0,mc('ДХ',q));if(RF===RB)part('Дах / дно'+mt(q),q.W-2*T,D-RF,'C',[2,0,0,0],2);else{part('Дах / дно: дах',q.W-2*T,D-RF,'C',[2,0,0,0]);part('Дах / дно: дно',q.W-2*T,D-RB,'C',[2,0,0,0])}}
+  if(RISE){label('ЦВ','Царга верхня',W-2*T,RISE,'C',[2,0,0,0],'на даху, за напрямною');part('Царга верхня',W-2*T,RISE,'C',[2,0,0,0]);box('Царга верхня',T,PL+H,-RF-112-T,W-2*T,RISE,T,'C',0,'ЦВ')}
+  let np=0;for(let k=1;k<n;k++)if(isP(k)){np++;box('Перегородка',sx(k)-T,IZ,-D,T,Hi,PD,'C',0,'ПР'+k)}
+  if(np)part('Перегородка',Hi,PD,'C',[2,0,0,0],np);
+  backs.forEach((z,i)=>{box('Задня стінка',z.x,PL,-D-3,z.w,H,3,'H',0,z.code);part(z.k>1||M>1?`Задня стінка ДВП ${i+1}`:'Задня стінка ДВП',H,z.w,'H',[0,0,0,0])});
+  const plinth=strips(pp,PL,'C',0,'ЦК','Цоколь',SF?'між боковинами, за фасадами':'спереду внизу');
+  const PZ=KTS?-(RB+52)-T:-58; // під дном спереду 50 мм займає нижня напрямна
+  for(const z of plinth)box('Цоколь',z.x,0,PZ,z.L,PL,T,'C',0,z.code);
+  // ніжки: по 2 під кожною стінкою; якщо стик цоколя на перегородці — спереду дві ніжки замість однієї, по одній на кожен кінець
+  let legN=0, legFront=0;
+  for(const q of mods)for(let k=0;k<=q.n;k++){
+    const oL=SF&&q.j===0, oR=SF&&q.j===M-1, cx=q.X+T/2+k*(S+T);
+    const x=k===0?q.X+(oL?T+20:30):k===q.n?q.X+q.W-(oR?T+60:70):sx(q.a+k)-T/2-20;
+    const fr=k>0&&k<q.n&&pj.some(v=>Math.abs(v-cx)<1)?[cx-70,cx+30]:[x];
+    for(const f of fr){box('Ніжка',f,0,PZ-32,40,PL,40,'M',0,mc('НЖ',q));legN++;legFront++}
+    box('Ніжка',x,0,-D+50,40,PL,40,'M',0,mc('НЖ',q));legN++;
+  }
+  // верхня фальшпанель: стик по зазору між фасадами (він завжди в межах товщини перегородки), за стиком — планка
+  let fan=[], fplank=null;
+  if(F){
+    const gaps=[];for(const q of mods)for(let i=0;i<q.n;i++)if(q.a+i>0)gaps.push(q.X+i*q.W/q.n);
+    let fj=splitRun(0,W,gaps,seams,USE);
+    if(!fj){errs.push(`Фальшпанель ${Math.round(W)} мм не ділиться на частини до ${USE} мм зі стиком над перегородкою: додайте секцію.`);fj=[]}
+    fan=strips([0,...fj,W],F+30,'F',2,'ФВ','Фальшпанель верхня',''+(KP?'над корпусом, урівень з ним, до стелі':'над фасадами до стелі')+'; +30 мм на підгонку під стелю');
+    fan.forEach((z,i)=>{const a=i?0:1.5, b=i<fan.length-1?0:1.5;box('Фальшпанель',z.x+a,PL+H+2,KP?-T:1,z.L-a-b,F-5,T,'F',0,z.code)});
+    if(fj.length){
+      const ph=Math.min(100,F-20);
+      if(ph<30)errs.push(`Фальшпанель ${F} мм занизька для планки на стику (потрібно ≥ 50 мм): збільште topF.`);
+      else{fplank={L:200,W:ph};part('Планка стику фальшпанелі',200,ph,'C',[0,0,0,0],fj.length);
+        fj.forEach((x,i)=>{const cd='ПЛ'+(i+1);label(cd,`Планка стику фальшпанелі ${i+1}`,200,ph,'C',[0,0,0,0],`за стиком ${fan[i].code} і ${fan[i+1].code}, зсередини`);box('Планка стику',x-100,PL+H+4,KP?-2*T:1-T,200,ph,T,'C',0,cd)})}
+    }
+  }
+  if(M>1)warn.push(`Шафу ${Math.round(W)} мм поділено на ${M} корпуси по ${sp.cnt.join(' + ')} секц.${c.modules!=null?' (задано в config.modules)':`: дах і дно одним шматком не влазять у лист (${USE} мм)`}; на стику дві стінки по 18 мм і стяжки.`);
+  if(pj.length||fan.length>1)warn.push(`Видимі стики: ${[pj.length?`цоколь — ${pj.length}`:'',fan.length>1?`фальшпанель — ${fan.length-1}`:''].filter(Boolean).join(', ')}. Покажіть їх замовнику до порізки.`);
+  hw.leg+=legN;
+  const antY=Hi>1700?Hi-450-T:Hi;
+  let fixedSh=0, adjSh=0;const glassShelves=[], glassDoors=[], fillers=[];
+  const SN={А:'Антресоль',В:'Полиця під взуття',Ш:'Полиця над шухлядами',Н:'Полиця над вішанням',К:'Полиця над висувним блоком',П:'Знімна полиця',Г:'Полиця під прасувальну дошку',Д:'Полиця над прасувальною дошкою',Ж:'Полиця нерухома'};
+  const shelf=(k,h,fixed,suf)=>{box('Полиця',sx(k),IZ+h,-OFS-10-SD,S,T,SD,'C',0,`С${k+1}-${suf}`);fixed?fixedSh++:adjSh++;sec[k].shelves.push({y:IZ+h,fixed});label(`С${k+1}-${suf}`,SN[suf[0]],S,SD,'C',[2,0,0,0],`секція ${k+1}, ${Math.round(h)} мм від дна`,{sec:k,fixed})};
+  const pullRail=c.rail==='pullout';
+  const rail=(k,top)=>{if(pullRail){box('Штанга',sx(k)+S/2-12,IZ+top-60,-OFS-10-SD+20,25,25,SD-40,'M',0,`С${k+1}-ШТ`);hw.railPull++;(sec[k].valet=sec[k].valet||[]).push(IZ+top-60);return}box('Штанга',sx(k),IZ+top-60,-OFF-PD/2-12,S,25,25,'M',0,`С${k+1}-ШТ`);hw.rail++;hw.railMM+=S;hw.railCuts.push(Math.floor(S-2));hw.holder+=2;sec[k].rails.push(IZ+top-60)};
+  for(let k=0;k<n;k++){
+    const t=c.secs[k]||'long', cu=t==='custom'?Object.assign({shelves:[],rails:[],drawers:null},(c.custom||{})[k]):null, dq=t==='drawers'?{z:280+T,n:2}:cu&&cu.drawers&&cu.drawers.n>0?cu.drawers:null;
+    if(!cu){if(antY<Hi&&t!=='lift')shelf(k,antY,true,'А');
+    shelf(k,280,true,'В')}
+    else{ // власне наповнення: висоти від дна секції, мм
+      let a=0,b=0;const zone=dq?[dq.z,dq.z+dq.n*337+8+T]:null, lv=[...cu.shelves].sort((x,y)=>x.h-y.h);
+      for(const q of lv){if(q.h<20||q.h>Hi-T-20){errs.push(`Секція ${k+1}: полиця на ${Math.round(q.h)} мм поза корпусом.`);continue}
+        if(zone&&q.h+T>zone[0]+.5&&q.h<zone[1]-.5)errs.push(`Секція ${k+1}: полиця на ${Math.round(q.h)} мм потрапляє в шухляди.`);
+        q.fixed?shelf(k,q.h,true,'Ж'+(++a)):shelf(k,q.h,false,'П'+(++b))}
+      lv.forEach((q,i)=>{if(i&&q.h-lv[i-1].h<T+60)errs.push(`Секція ${k+1}: між полицями на ${Math.round(lv[i-1].h)} і ${Math.round(q.h)} мм менше 60 мм.`)});
+      for(const y of cu.rails){if(y>Hi-40||y<300)errs.push(`Секція ${k+1}: штанга на ${Math.round(y)} мм поза межами.`);rail(k,y+60)}
+      if(Hi>1700&&!lv.some(q=>q.fixed))warn.push(`Секція ${k+1}: немає жодної нерухомої полиці, корпус менш жорсткий.`);
+    }
+    if(t==='long'){rail(k,antY)}
+    else if(dq){
+      const zLo=dq.z, zHi=zLo+dq.n*337+8;if(zHi+T>Hi)errs.push(`Секція ${k+1}: шухляди не вміщаються по висоті.`);
+      if(!cu&&antY-zHi-T<700)warn.push(`Секція ${k+1}: замало висоти над шухлядами.`);
+      shelf(k,zHi,true,'Ш');if(!cu)rail(k,antY);
+      label(`С${k+1}-ПСЛ`,'Проставка ліва',zHi-zLo,SD,'C',[2,0,0,0],`секція ${k+1}, біля лівої стінки`,{sec:k});label(`С${k+1}-ПСП`,'Проставка права',zHi-zLo,SD,'C',[2,0,0,0],`секція ${k+1}, біля правої стінки`,{sec:k});
+      [sx(k),sx(k)+S-T].forEach((sx2,ii)=>box('Проставка',sx2,IZ+zLo,-OFS-10-SD,T,zHi-zLo,SD,'C',0,`С${k+1}-`+(ii?'ПСП':'ПСЛ')));
+      part('Проставка під шухляди',zHi-zLo,SD,'C',[2,0,0,0],2);
+      const fw=S-2*T-4, fh=330, bw=S-2*T-25;
+      let NOM=0;for(let x=250;x<=550;x+=50)if(x<=SD-20)NOM=x;
+      if(!NOM)warn.push(`Секція ${k+1}: глибина ${SD} мм замала для шухляд (потрібно ≥ 270 мм).`);sec[k].nom=NOM;
+      sec[k].dz={lo:IZ+zLo,hi:IZ+zHi};sec[k].bw=bw;
+      for(const y of Array.from({length:dq.n},(_,i)=>IZ+zLo+7+i*(fh+7))){
+        const g={name:'Шухляда',grp:'drawer',items:[]};
+        g.items.push({x:sx(k)+T+2,y,z:-OFS-10-T,w:fw,h:fh,d:T,mat:'C'});
+        g.items.push({x:sx(k)+T+12.5,y:y+40,z:-OFS-10-T-NOM,w:T,h:200,d:NOM,mat:'C'});
+        g.items.push({x:sx(k)+T+12.5+bw-T,y:y+40,z:-OFS-10-T-NOM,w:T,h:200,d:NOM,mat:'C'});
+        g.items.push({x:sx(k)+T+12.5,y:y+37,z:-OFS-10-T-NOM,w:bw,h:3,d:NOM,mat:'H'});
+        anims.push({type:'drawer',g});
+        hw.slide++;sec[k].drw.push(y);
+        const j=sec[k].drw.length, cd=`С${k+1}-Ш${j}`;
+        ['-Ф','-Б','-Б','-ДН'].forEach((sfx,ii)=>{g.items[ii].code=cd+sfx});
+        label(cd+'-Ф',`Фасад шухляди ${j}`,fw,fh,'C',[2,2,2,2],`секція ${k+1}, шухляда ${j}`,{sec:k});
+        label(cd+'-Б',`Бік шухляди ${j} (2 шт)`,NOM,200,'C',[1,0,0,0],`шухляда ${j}`,{sec:k,qty:2});
+        label(cd+'-ПЗ',`Перед і зад шухляди ${j} (2 шт)`,bw-2*T,200,'C',[1,0,0,0],`шухляда ${j}`,{sec:k,qty:2});
+        label(cd+'-ДН',`Дно шухляди ${j}`,NOM,bw,'H',[0,0,0,0],`шухляда ${j}`,{sec:k});
+      }
+      part('Фасад шухляди',fw,fh,'C',[2,2,2,2],dq.n);
+      part('Шухляда: бік',NOM,200,'C',[1,0,0,0],2*dq.n);
+      part('Шухляда: перед / зад',bw-2*T,200,'C',[1,0,0,0],2*dq.n);
+      part('Дно шухляди ДВП',NOM,bw,'H',[0,0,0,0],dq.n);
+      if(c.open==='handle')hw.handle+=dq.n;
+    }
+    else if(cu){}
+    else if(t==='iron'){
+      // Häfele Ironfix 568.60.780: монтажна ширина 520, глибина ≥ 350, висота 125 мм (hafeleshop.com.ua). Дошка ~90 см від підлоги.
+      const y=Math.round(900-IZ), z0=y+T, z1=z0+140;
+      shelf(k,y,true,'Г');shelf(k,z1,true,'Д');rail(k,antY);
+      if(antY-z1-T<700)warn.push(`Секція ${k+1}: над прасувальною дошкою лишається мало висоти для вішання.`);
+      if(S<520)errs.push(`Секція ${k+1}: внутрішня ширина ${Math.round(S)} мм, а прасувальній дошці Ironfix треба 520 мм.`);
+      if(SD<350)errs.push(`Секція ${k+1}: глибина ${Math.round(SD)} мм, а прасувальній дошці Ironfix треба 350 мм.`);
+      const sp=S-2*T>=520, rest=sp?S-2*T-520:S-520;
+      if(sp){label(`С${k+1}-ПДЛ`,'Проставка дошки ліва',140,SD,'C',[2,0,0,0],`секція ${k+1}, біля лівої стінки`,{sec:k});label(`С${k+1}-ПДП`,'Проставка дошки права',140,SD,'C',[2,0,0,0],`секція ${k+1}, біля правої стінки`,{sec:k});
+        [sx(k),sx(k)+S-T].forEach((q,ii)=>box('Проставка',q,IZ+z0,-OFS-10-SD,T,140,SD,'C',0,`С${k+1}-`+(ii?'ПДП':'ПДЛ')));part('Проставка під прасувальну дошку',140,SD,'C',[2,0,0,0],2)}
+      if(rest>2)warn.push(`Секція ${k+1}: до монтажної ширини дошки 520 мм лишається ${mm(rest)} мм — підкладки по ${mm(rest/2)} мм з кожного боку.`);
+      box('Прасувальна дошка',sx(k)+(S-300)/2,IZ+z0+5,-OFS-10-350,300,120,350,'M',0,`С${k+1}-ПД`);
+      sec[k].dz={lo:IZ+z0,hi:IZ+z1};sec[k].iron={y:IZ+z0,h:140,w:sp?S-2*T:S,spacers:sp,rest};hw.iron++;
+    }
+    else if(XT.PULLS[t]){
+      const p=XT.PULLS[t], z0=280+T, cnt=t==='shoes'?Math.max(1,Math.min(+c.shoeRows||p.n,Math.floor((antY-900-z0)/p.step))):1, zh=t==='shoes'?cnt*p.step+20:p.zone, z1=z0+zh, sp=c.doors==='1'&&S-2*T>=p.wMin, w=sp?S-2*T:S;
+      shelf(k,z1,true,'К');rail(k,antY);
+      if(antY-z1-T<700)warn.push(`Секція ${k+1}: над висувним блоком лишається ${Math.round(antY-z1-T)} мм — замало для вішання.`);
+      if(w<p.wMin||w>p.wMax)errs.push(`Секція ${k+1}: для «${p.short}» треба ширину ${p.wMin}${p.wMax<9999?'–'+p.wMax:' мм і більше'}${p.wMax<9999?' мм':''}, а є ${Math.round(w)} мм.`);
+      if(SD<p.dMin)errs.push(`Секція ${k+1}: для «${p.short}» треба глибину ${p.dMin} мм, а є ${Math.round(SD)} мм.`);
+      if(c.doors==='1'&&!sp)errs.push(`Секція ${k+1}: за розпашними дверима потрібні проставки по 18 мм, інакше «${p.short}» зачепить двері. Розширте секцію до ${p.wMin+2*T} мм.`);
+      if(sp){label(`С${k+1}-ПКЛ`,'Проставка блока ліва',zh,SD,'C',[2,0,0,0],`секція ${k+1}, біля лівої стінки`,{sec:k});label(`С${k+1}-ПКП`,'Проставка блока права',zh,SD,'C',[2,0,0,0],`секція ${k+1}, біля правої стінки`,{sec:k});
+        [sx(k),sx(k)+S-T].forEach((q,ii)=>box('Проставка',q,IZ+z0,-OFS-10-SD,T,zh,SD,'C',0,`С${k+1}-`+(ii?'ПКП':'ПКЛ')));part('Проставка під висувний блок',zh,SD,'C',[2,0,0,0],2)}
+      const ys=[];for(let i=0;i<cnt;i++)ys.push(IZ+(t==='shoes'?z0+15+i*p.step:t==='trousers'?z1-p.h-10:z1-p.h-30));
+      for(const y of ys)box('Висувна система',sx(k)+(S-w)/2+13,y,-OFS-10-Math.min(p.dMin,500),w-26,p.h,Math.min(p.dMin,500),'M',0,`С${k+1}-ВС`);
+      sec[k].dz={lo:IZ+z0,hi:IZ+z1};sec[k].pull={kind:t,name:p.name,ys,h:p.h,w,n:cnt,spacers:sp};hw[p.key]+=cnt;
+    }
+    else if(t==='lift'){
+      const l=XT.liftFor(S), low=Math.max(700,Hi-1500);
+      shelf(k,low,true,'Н');const m2=Math.max(0,Math.round((low-298)/340)-1);for(let i=1;i<=m2;i++)shelf(k,280+i*(low-280)/(m2+1),false,'П'+i);
+      if(!l)errs.push(`Секція ${k+1}: під ширину ${Math.round(S)} мм гардеробного ліфта Muller немає (532–1289 мм).`);
+      if(SD<500)warn.push(`Секція ${k+1}: ліфт опускає одяг уперед, а глибина ${Math.round(SD)} мм мала для плічок.`);
+      box('Гардеробний ліфт',sx(k)+20,IZ+Hi-90,-OFF-PD/2-12,S-40,25,25,'M',0,`С${k+1}-ЛФ`);sec[k].lift={y:IZ+Hi-90,name:l?l.name:'—'};hw.lift++;
+      if(c.doors==='2')warn.push(`Секція ${k+1}: ліфт виїжджає вперед — двері купе мають відкривати секцію повністю.`);
+    }
+    else if(t==='glass'){
+      const n2=Math.max(1,Math.round((antY-298)/340)-1), g=XT.glassShelf(S-3,SD,+c.glassLoadKg||10);
+      for(let i=1;i<=n2;i++){const h=280+i*(antY-280)/(n2+1);box('Скляна полиця',sx(k)+1.5,IZ+h,-OFS-10-SD,S-3,XT.GL.t,SD,'G',0,`С${k+1}-СК${i}`);sec[k].shelves.push({y:IZ+h,fixed:false,glass:true});glassShelves.push({code:`С${k+1}-СК${i}`,w:S-3,d:SD,t:XT.GL.t,kg:g.kg});hw.glassShelf++;hw.pin+=4}
+      if(g.s>XT.GL.sMax||g.d>g.lim)errs.push(`Секція ${k+1}: скло ${XT.GL.t} мм на прольоті ${Math.round(S)} мм під ${+c.glassLoadKg||10} кг: напруження ${mm(g.s)} МПа (межа ${XT.GL.sMax}), прогин ${mm(g.d)} мм (межа ${mm(g.lim)}). Звузьте секцію.`);
+    }
+    else if(t==='shortsh'){
+      const top=antY-1000-T; shelf(k,top,true,'Н');rail(k,antY);
+      const m=Math.max(0,Math.round((top-298)/330)-1);
+      for(let i=1;i<=m;i++)shelf(k,280+i*(top-280)/(m+1),false,'П'+i);
+    }
+    else{
+      const m=Math.max(0,Math.round((antY-298)/340)-1);
+      for(let i=1;i<=m;i++)shelf(k,280+i*(antY-280)/(m+1),false,'П'+i);
+    }
+  }
+  part('Полиця',S,SD,'C',[2,0,0,0],fixedSh+adjSh);
+  hw.pin+=adjSh*4;
+  // фасади
+  const doors=[];
+  if(c.doors==='1'){
+    const dy=INSET?IZ+2:c.toFloor?10:PL+2, dwOf=q=>INSET?S-4:(q.W-3-(q.n-1)*3)/q.n, dh=INSET?Hi-4:c.toFloor?PL+H-12:H-4, FL=[].concat(c.doorFill||'board'), SWG=c.swing||'';
+    if(INSET&&c.open!=='handle')errs.push('Вкладні двері рахуємо лише з ручками (open: "handle"): розміщення push-to-open для вкладних дверей рушій не перевіряє.');
+    if(SWG&&(SWG.length!==n||/[^LR]/.test(SWG)))errs.push(`swing має бути рядком з ${n} літер L або R (бік петель кожних дверей).`);
+    if(dh>USE)warn.push(`Фасад ${Math.round(dh)} мм довший за лист ${SW} з обпилом: зменште висоту.`);
+    for(const q of mods){
+    const dw=dwOf(q), dt=mods.findIndex(z=>Math.abs(dwOf(z)-dw)<.01)===q.j;
+    const kgB=dw/1000*dh/1000*(c.doorKgM2||12.6), hcOf=kg=>Math.max(dh<=900?2:dh<=1600?3:dh<=2000?4:dh<=2500?5:6,kg<=6?2:kg<=10?3:kg<=17?4:kg<=22?5:6), kg=kgB, hc=hcOf(kgB);
+    if(dt&&(dh>2500||kg>22))warn.push(`Фасад ${Math.round(dh)} мм, ~${kg.toFixed(1)} кг: поза таблицею Grass (до 2500 мм і 22 кг). ${hc} петель — мінімум; кількість перевірте в каталозі виробника петель за вагою.`);
+    if(dt&&dw>620)warn.push(`Фасад ${Math.round(dw)} мм завширшки: широкі розпашні двері провисають.`);
+    for(let i=q.a;i<=q.b;i++){
+      const li=i-q.a, left=SWG[i]?SWG[i]==='L':li<Math.ceil(q.n/2);
+      const x=INSET?sx(i)+2:q.X+1.5+li*(dw+3), fl=FL[i%FL.length];
+      const outer=(left&&li===0)||(!left&&li===q.n-1);
+      if(fl!=='board'){
+        const gk=XT.glassKg(dw,dh), gc=hcOf(gk);
+        doors.push({i,x,y:dy,z:INSET?-T:0,w:dw,h:dh,left,hc:gc,outer,kg:gk,fill:fl});anims.push({type:'door',x,y:dy,w:dw,h:dh,left,fill:fl});
+        glassDoors.push({code:'Ф'+(i+1),w:dw,h:dh,kg:gk,fill:fl});hw.hingeAlu+=gc;
+        if(!['glass','mirror'].includes(fl))errs.push(`doorFill «${fl}»: доступні board, glass, mirror.`);
+        continue;
+      }
+      doors.push({i,x,y:dy,...(INSET?{z:-T}:{}),w:dw,h:dh,left,hc,outer,kg});
+      anims.push({type:'door',x,y:dy,w:dw,h:dh,left,...(INSET?{z:-T}:{})});
+      label('Ф'+(i+1),`Фасад ${i+1}`,dh,dw,'F',[2,2,2,2],`двері ${i+1} зліва, петлі ${left?'зліва':'справа'}`);
+      if(INSET)hw.hingeInset+=hc;else outer?hw.hingeFull+=hc:hw.hingeHalf+=hc;
+    }
+    }
+    // однакові фасади різних корпусів — один рядок
+    const grp=[];for(const d of doors){if(d.fill)continue;const g=grp.find(z=>Math.abs(z.w-d.w)<.01);g?g.q++:grp.push({w:d.w,q:1})}
+    for(const g of grp)part('Фасад'+(grp.length>1?` ${mm(g.w)} мм`:''),dh,g.w,'F',[2,2,2,2],g.q);
+    if(c.open==='push')hw.push+=n;else hw.handle+=n;
+    if(glassDoors.length){
+      warn.push(`Скляні фасади в алюмінієвій рамці (${glassDoors.map(d=>d.code).join(', ')}) замовляються готовими: Bel Viso Glass від Віяра, скло до 4 мм. Граничних розмірів Віяр на сторінці не дає — ${Math.round(glassDoors[0].w)}×${Math.round(glassDoors[0].h)} мм підтвердьте у ViyarPro.`);
+      warn.push('Петлі під вузьку алюмінієву рамку (Blum CLIP top 95°, 71T950A) кріпляться гвинтами до рамки, чашку Ø35 не свердлять. Вагу скляних дверей пораховано за 10 кг/м² плюс рамка — припущення.');
+      if(c.open==='push')warn.push('Скляні фасади з push-to-open: потрібні петлі без пружини під рамку й перевірка місця натискання на склі; надійніше взяти профіль-ручку.');
+    }
+  }
+  let kupe=null;
+  if(KP){
+    const q=c.sliding||{}, sys=SLIDE[q.system||'starke'];
+    if(!sys&&!q.params)errs.push(`sliding.system «${q.system}» невідома: ${Object.keys(SLIDE).join(', ')} або задайте sliding.params {ov,dH,fw,fh,gw,gh,pw} з паспорта системи.`);
+    const p=Object.assign({},sys||SLIDE.starke,q.params||{},q.params?{ref:false}:{}), h1=q.brush!=null?+q.brush:(p.brush!=null?p.brush:6), H0=Hi, fills=q.fill||['board'], mods2=[];
+    let di=0;const bm=mm1=>+(mm1).toFixed(1);
+    for(const z of mods){
+      const W0=z.W-2*T, x0=z.X+T, wOf=k=>(W0+p.ov*(k-1)-2*h1)/k, hd=H0-p.dH;
+      const zones=[];for(let k=z.a;k<=z.b;k++)if(sec[k].dz)zones.push({k,a:sx(k)-x0,b:sx(k)+S-x0});
+      const score=k=>{const w=wOf(k), sl=zones.length?Math.min(...zones.map(o=>windowSlack(o.a,o.b,W0,w,k,h1))):1e9;return (sl<0?1000:sl<10?20:0)+(w>1000?100:0)+(w>1500?1000:0)+(hd/w>4?1000:hd/w>3?50:0)+(hd/w<2?30:0)+k};
+      const given=Array.isArray(q.n)?+q.n[z.j]:q.n!=null?+q.n:null, k=given||[2,3,4].sort((a,b)=>score(a)-score(b))[0];
+      if(k<2||k>4||!Number.isInteger(k)){errs.push('Дверей купе в корпусі може бути 2, 3 або 4.');continue}
+      const cal=q.calc&&(Array.isArray(q.calc)?q.calc[z.j]:q.calc), w=cal?+cal.w:wOf(k), h=cal?+cal.h:hd;
+      const tr=Array.from({length:k},(_,i)=>i%2), step=(W0-2*h1-w)/(k-1), list=[];
+      for(let i=0;i<k;i++){
+        const f=fills[di%fills.length], gl=f==='mirror', fw=cal&&cal.fw?+cal.fw:w-(gl?p.gw:p.fw), fh=cal&&cal.fh?+cal.fh:h-(gl?p.gh:p.fh), kg=fw*fh/1e6*(gl?10:7)+5; di++;
+        const code='ДК'+di;list.push({code,x:x0+h1+i*step,w,h,track:tr[i],fill:f,fw,fh,kg});
+        box('Двері купе',x0+h1+i*step,IZ+H0/2-h/2,tr[i]?-75:-35,w,h,20,'F',0,code).door=true;
+        if(!gl){label(code+'-Н',`Наповнення дверей ${di} (ЛДСП 10 мм)`,fh,fw,'K',[0,0,0,0],`двері купе ${di}, у рамку`);part('Наповнення дверей купе, ЛДСП 10 мм',fh,fw,'K',[0,0,0,0])}
+      }
+      for(const o of zones){const sl=windowSlack(o.a,o.b,W0,w,k,h1);
+        if(sl<0)errs.push(`Секція ${o.k+1}: шухляди або прасувальна дошка за перекриттям дверей купе — ${k} дверей по ${Math.round(w)} мм не відкривають секцію повністю (бракує ${Math.ceil(-sl)} мм). ${(()=>{const okS=[];for(let j=z.a;j<=z.b;j++){const a=sx(j)-x0;if(windowSlack(a,a+S,W0,w,k,h1)>=0)okS.push(j+1)}return okS.length?`Повністю відкриваються секції ${okS.join(', ')}: перенесіть туди.`:'З такою кількістю дверей жодна секція не відкривається повністю: змініть кількість дверей чи секцій.'})()}`);
+        else if(sl<10)warn.push(`Секція ${o.k+1}: двері купе відкривають шухляди із запасом лише ${mm(sl)} мм — потрібен точний замір і рівні стінки.`)}
+      mods2.push({mod:z.j,W0,H0,x0,n:k,overlap:w-step,tracks:tracksOf(k),doors:list,track_len:W0-p.track});
+      box('Напрямна верхня',x0,PL+H-T-40,-85,W0,40,80,'M',0,mc('НПВ',z));box('Напрямна нижня',x0,IZ,-80,W0,6,70,'M',0,mc('НПН',z));
+    }
+    const all=mods2.flatMap(z=>z.doors), sum=f=>all.reduce((a,d)=>a+f(d),0)/1000;
+    kupe={system:q.system||(q.params?'params':'starke'),name:p.name||'за параметрами проєкту',X:p.X||null,ref:!q.calc&&!q.params&&/^starke/.test(q.system||'starke'),calc:!!q.calc,params:{ov:p.ov,dH:p.dH,fw:p.fw,fh:p.fh,gw:p.gw,gh:p.gh,pw:p.pw,track:p.track,h1},zone:SZONE,mods:mods2,
+      hw:{trackTop:bm(mods2.reduce((a,z)=>a+z.track_len,0)/1000),trackBottom:bm(mods2.reduce((a,z)=>a+z.track_len,0)/1000),handle:bm(sum(d=>2*d.h)),horizTop:bm(sum(d=>d.w-p.pw)),horizBottom:bm(sum(d=>d.w-p.pw)),rollers:all.length,brush:h1?bm(sum(d=>2*d.h)):0,stopper:all.length,mirror:+all.filter(d=>d.fill==='mirror').reduce((a,d)=>a+d.fw*d.fh/1e6,0).toFixed(2)}};
+    if(kupe.ref)warn.push(`Купе: розміри дверей ${p.name} пораховано за формулою, відновленою з калькулятора vestrum.ua, а не з паспорта Віяра. Перед замовленням звірте з ViyarPro: проріз ${kupe.mods.map(z=>Math.round(z.W0)+'×'+Math.round(z.H0)).join(', ')} мм.`);
+    for(const d of all){if(d.w>1000)warn.push(`${d.code}: ширина ${Math.round(d.w)} мм — Віяр радить ділити двері ширші за 1000 мм на секції.`);const r=d.h/d.w;if(r>3||r<2)warn.push(`${d.code}: висота до ширини ${r.toFixed(1)}:1 — Віяр радить від 2:1 до 3:1.`)}
+  }
+  let kt=null;
+  if(KTS){
+    const w=KTS.w(W,T,kA,ktN), y0=PL-30, kg=kKg(w), list=[], zF=KG.gap+KG.step;
+    for(let i=0;i<ktN;i++){
+      const fr=ktN===3?i===1:(i===1)===(bigSide==='right'), x=i===0?kx:i===ktN-1?W-kx-w:(W-w)/2, code='ДВ'+(i+1);
+      list.push({code,x,y:y0,w,h:kH,front:fr,z:fr?zF:KG.gap,kg});
+      box('Двері накладні',x,y0,fr?zF:KG.gap,w,kH,T,'F',0,code).door=true;
+      label(code,`Двері накладні ${i+1}`,kH,w,'F',[2,2,2,2],`${i===0?'ліві':i===ktN-1?'праві':'середні'}, ${fr?'передні':'задні'}`);
+    }
+    part('Двері накладні',kH,w,'F',[2,2,2,2],ktN);
+    const zoneBad=[];sec.forEach((q,k)=>{if(q.dz&&!kFit(k,ktN,w))zoneBad.push(k+1)});
+    if(zoneBad.length){const ok=[];for(let k=0;k<n;k++)if(kFit(k,ktN,w))ok.push(k+1);errs.push(`Секції ${zoneBad.join(', ')}: шухляди або прасувальна дошка перекриті дверима, повністю не висунуться. ${ok.length?`Повністю відкриваються секції ${ok.join(', ')}: перенесіть туди`:'З цим поділом жодна секція не відкривається повністю'}, або змініть кількість секцій чи дверей.`)}
+    if(w>KTS.wMax||w<KTS.wMin)errs.push(`Двері ${Math.round(w)} мм завширшки: ${KTS.name} тримає ${KTS.wMin}–${KTS.wMax} мм.`);
+    if(kH>KTS.hMax)errs.push(`Двері ${Math.round(kH)} мм заввишки: межа ${KTS.name} — ${KTS.hMax} мм.`);
+    if(kH>USE)errs.push(`Двері ${Math.round(kH)} мм довші за лист (${USE} мм).`);
+    if(kg>KTS.kgMax)errs.push(`Двері ${kg.toFixed(1)} кг: межа ${KTS.name} — ${KTS.kgMax} кг.`);
+    if(kH/w>3||kH/w<2)warn.push(`Двері ${Math.round(w)}×${Math.round(kH)} мм: висота до ширини ${(kH/w).toFixed(1).replace('.',',')}:1, радять від 2:1 до 3:1.`);
+    if(KTS===TOPRUN.topline_l){
+      const lim=2000+Math.max(0,Math.min(1,(w-700)/550))*600;
+      if(kH>lim+1)warn.push(`TopLine L: у каталозі Hettich 2017 року для дверей ${Math.round(w)} мм завширшки максимум ${Math.round(lim)} мм заввишки, а тут ${Math.round(kH)}. Уточніть за чинним каталогом.`);
+      if(kA<-4||kA>22)errs.push(`TopLine L: накладання ${kA} мм поза межами таблиці (−4…22 мм).`);
+      warn.push(`TopLine L: зазору до стелі в таблиці немає, лишено ${ceilOf(c)} мм. Звірте з монтажною інструкцією комплекту або задайте sliding.ceilingGap.`);
+    }
+    warn.push(`Накладні двері з ЛДСП 18 мм заввишки ${Math.round(kH)} мм можуть вигнутися${KTS===TOPRUN.glatt?': вирівнювачі враховано, по 2 на двері':': комплект TopLine L вирівнювачів не містить, замовте окремо'}.`);
+    warn.push(`Ціни ${KTS.name}: ${KTS.price}${KTS===TOPRUN.glatt?'; вирівнювач — сторінка для Дніпра':''}. В Ужгороді можуть відрізнятися.`);
+    if(SD<450)warn.push(`Глибина полиць ${mm(SD)} мм: двері забирають ${mm(DT-D)} мм глибини, плічка стануть навскіс.`);
+    kt={system:KTS===TOPRUN.glatt?'glatt':'topline_l',name:KTS.name,n:ktN,big:bigSide,A:kA,total_depth:DT,side:D,side_big:bigSide?D+KG.big:null,roof:D-RF,bottom:D-RB,rf:RF,rb:RB,rise:RISE,ceiling_gap:ceilOf(c),door_up:kH-H-30,track_len:KTS.track(W-2*T),doors:list,windows:kWin(ktN,w),drill_C:KTS===TOPRUN.topline_l?32-kA:null,handles:ktN};
+    hw.handle+=ktN;
+  }
+  // добірні планки біля стін
+  for(const [k,code,nm] of [['l','ПБЛ','ліва'],['r','ПБП','права']]){const w=+SFL[k]||0;if(!w)continue;
+    const h=PL+H+(F||0)+RISE-10;if(w<20)errs.push(`Добірна планка ${nm} ${w} мм: вужчу за 20 мм не підігнати й не закріпити.`);
+    if(h>USE)errs.push(`Добірна планка ${nm} ${Math.round(h)} мм довша за лист (${USE} мм).`);
+    box('Планка добірна',k==='l'?-w-5:W,10,-T,w+5,h,T,'F',0,code);part('Планка добірна',h,w+20,'F',[2,0,0,0]);label(code,'Планка добірна '+nm,h,w+20,'F',[2,0,0,0],`між шафою і стіною; +20 мм на підгонку`);fillers.push({code,w,h})}
+  const m={INS,OFS,INSET,FREE,GB,PL,backs,glassShelves,glassDoors,fillers,RF,RB,RISE,kt,KTS,KP,OFF,PD,kupe,W,H,D,S,Hi,n,SD,IZ,antY,boxes,parts,anims,hw,warn,errs,mods,M,sx,mc,mt,isP,seams,plinth,pj,fan,legFront,sideDefs,sec,doors,lab,push:c.doors==='1'&&c.open==='push'};
+  m.SF=SF;m.F=F;m.liftH=SF?sH:H;m.sideGap=SF?10:PL;
+  m.dp=drillPlan(m);
+  hw.conf=m.dp.conf;hw.tie=m.dp.tie;
+  XT.measureOf(m,c);m.cuts=XT.cutsOf(m,c,{fills:[].concat(c.doorFill||[])});hw.mill=m.cuts.filter(z=>!z.hand).length;m.weights=XT.weights(m,c);m.risks=XT.risks(m,c,m.weights);
+  m.holes=m.dp.holes;m.cups=m.dp.cups;
+  const diag=Math.hypot(SF?sH:H,D+(bigSide?KG.big:0));m.liftD=D+(bigSide?KG.big:0);
+  if(KTS&&diag>c.nH-15)warn.push(`Корпус не підніметься з лежачого положення (діагональ ${Math.round(diag)} мм > ${c.nH-15} мм): збирайте стоячи.`);
+  else if(diag>c.nH-15){const need=Math.ceil((c.nH-Math.sqrt((c.nH-15)**2-D*D)+(SF?0:-PL))/5)*5;warn.push(`Корпус не підніметься з лежачого положення (діагональ ${Math.round(diag)} мм > ${c.nH-15} мм). ${SF?`Збільште фальшпанель до ${need} мм`:`Збільште фальшпанель до ${Math.max(need,15)} мм`} або збирайте стоячи.`)}
+  if((SF?sH:H)>USE)errs.push(`Боковина ${Math.round(SF?sH:H)} мм довша за корисну довжину листа ${USE} мм. По висоті рушій шафу не ділить: ${KTS?`лишіть над корпусом щонайменше ${Math.ceil(ceilOf(c)+sH-USE)} мм (sliding.ceilingGap)`:`збільште фальшпанель topF щонайменше до ${Math.ceil((F||0)+(SF?sH:H)-USE+(F?0:10))} мм`} або зробіть антресоль окремим корпусом (окремий проєкт).`);
+  return m;
+}
+function drillPlan(m){
+  const {W,H,D,S,Hi,n,SD,IZ,sec,doors,mods,M,isP,mc,mt,OFF,PD,RF,RB,RISE,INS,INSET}=m;
+  const J=[50,Math.round(D/2),D-50], JP=[50,Math.round(PD/2),PD-50]; // JP — вздовж перегородки (у купе вона коротша на зону дверей)
+  const A=[40,Math.round(SD/2),SD-40].map(v=>v+10), B=[70,Math.round(SD/2)+30,SD-70].map(v=>v+10);
+  const pieces=[], warn=m.warn;
+  // петлі: рівномірно, оминаючи полиці, шухляди, дах і дно
+  const lp=k=>{const q=mods.find(z=>z.a===k);return q?mc('L',q):'P'+k}, rp=k=>{const q=mods.find(z=>z.b===k);return q?mc('R',q):'P'+(k+1)};
+  const panelOf=d=>d.left?lp(d.i):rp(d.i);
+  const secsOf=p=>p[0]==='P'?[+p.slice(1)-1,+p.slice(1)]:[mods[(+p.slice(1)||1)-1][p[0]==='L'?'a':'b']];
+  const plates={};
+  for(const d of doors){
+    const p=panelOf(d), bad=[[0,IZ+45],[IZ+Hi-45,1e5]];
+    for(const k of secsOf(p)){
+      for(const s of sec[k].shelves)bad.push(s.fixed?[s.y-35,s.y+T+35]:[s.y-75,s.y+T+35]);
+      if(sec[k].dz)bad.push([sec[k].dz.lo-25,sec[k].dz.hi+25]);
+    }
+    for(const y of plates[p]||[])bad.push([y-64,y+64]); // планки з двох боків перегородки не навпроти
+    const free=y=>!bad.some(b=>y>b[0]&&y<b[1]);
+    const ys=[];
+    for(let j=0;j<d.hc;j++){
+      const t=d.y+100+j*(d.h-200)/(d.hc-1);
+      let got=null;
+      for(let o=0;o<=600&&got===null;o+=10)for(const yy of [t+o,t-o])if(got===null&&yy>d.y+60&&yy<d.y+d.h-60&&free(yy)&&ys.every(q=>Math.abs(q-yy)>=120))got=yy;
+      if(got===null){got=t;warn.push(`Фасад ${d.i+1}: петлю не вдалося відвести від полиць.`)}
+      ys.push(got);
+    }
+    ys.sort((a,b)=>a-b);d.hinges=ys;
+    (plates[p]=plates[p]||[]).push(...ys);
+  }
+  const pushes={};
+  if(m.push)for(const d of doors){
+    const fp=d.left?rp(d.i):lp(d.i);
+    let y=1050;const sh=sec[d.i].shelves.map(x=>x.y+T/2);
+    for(let k=0;k<20&&sh.some(sy=>Math.abs(y-sy)<60);k++)y+=30;
+    d.push={panel:fp,y};(pushes[fp]=pushes[fp]||[]).push(y);
+  }
+  m.pushLong=doors.some(d=>d.h>1300);
+  // стяжки корпусів: Ø5 наскрізь крізь обидві стінки (Hettich VHS 79660: отвір 5 мм, пакет плит 36–44 мм), 3 рівні × 2 ряди.
+  // Точка має бути вільна з обох боків стику: полиці, шухляди, штанги, планки петель, push.
+  const ties={}, tieV=[OFF+60,D-60];
+  for(let j=1;j<M;j++){
+    const a=mc('R',mods[j-1]), b=mc('L',mods[j]), bad=[];
+    for(const p of [a,b]){
+      for(const k of secsOf(p)){for(const z of sec[k].shelves)bad.push(z.fixed?[z.y-30,z.y+T+30]:[z.y-60,z.y+T+45]);if(sec[k].dz)bad.push([sec[k].dz.lo-30,sec[k].dz.hi+30]);for(const r of sec[k].rails)bad.push([r-25,r+50])}
+      for(const y of plates[p]||[])bad.push([y-45,y+45]);for(const y of pushes[p]||[])bad.push([y-40,y+40]);
+    }
+    const free=y=>y>IZ+50&&y<IZ+Hi-50&&!bad.some(z=>y>z[0]&&y<z[1]), ys=[];
+    for(const t of [IZ+140,IZ+Hi/2,IZ+Hi-140]){let got=null;for(let o=0;o<=900&&got===null;o+=5)for(const y of [t+o,t-o])if(got===null&&free(y)&&ys.every(z=>Math.abs(z-y)>=250))got=Math.round(y);if(got!==null)ys.push(got)}
+    if(ys.length<3)m.errs.push(`Стик корпусів ${j} і ${j+1}: знайдено лише ${ys.length} вільних рівнів для стяжок із 3 — змініть полиці біля стику.`);
+    ys.sort((x,y)=>x-y);ties[a]=ys;ties[b]=ys;
+  }
+  m.ties=ties;
+  const vert=(name,id,len,base,isSide,ex=0)=>{
+    const h=[];
+    if(isSide)for(const u of [PL+9-base,PL+H-9-base])for(const v of J)h.push(['c7',u,v+ex]);
+    if(isSide&&RISE)for(const u of [18,RISE-18])h.push(['c7',PL+H+u-base,RF+112+T/2+ex]);
+    const ks=secsOf(id), o=isSide?OFF+ex:0;
+    ks.forEach((k,idx)=>{
+      const set=isSide?A:(idx===0?A:B);
+      for(const s of sec[k].shelves){
+        if(s.fixed)for(const v of set)h.push(['c7',s.y+9-base,v+o+INS]);
+        else for(const dz of [-32,0,32])for(const v of [40,10+SD-30])h.push(['pin',s.y-8-base+dz,v+o+INS]);
+      }
+      for(const r of sec[k].rails)h.push(['rail',r+12.5-base,o+Math.round(PD/2)]);
+    });
+    for(const y of plates[id]||[])for(const dz of [-16,16])h.push(['plate',y-base+dz,INSET?37+T+2:37]);
+    for(const y of pushes[id]||[])h.push(['push',y-base,30]);
+    for(const y of ties[id]||[])for(const v of tieV)h.push(['tie',y-base,v]);
+    const edge=isSide?[]:[...JP.map(v=>[0,v]),...JP.map(v=>[len,v])];
+    return {name,code:id[0]==='P'?'ПР'+id.slice(1):(id[0]==='L'?'БЛ':'БП')+id.slice(1),qty:1,L:len,W:isSide?D+ex:PD,h,edge,uName:'від низу',vName:'від переднього краю'};
+  };
+  for(const q of mods){
+    const sd=l=>{const d=m.sideDefs.find(z=>z.q===q&&z.l===l);pieces.push(vert(`${d.nm}${mt(q)} (вигляд зсередини)`,mc(l?'L':'R',q),d.h,d.y,true,d.ex))};
+    sd(true);
+    for(let k=q.a+1;k<=q.b;k++)pieces.push(vert(`Перегородка ${k}`,'P'+k,Hi,IZ,false));
+    sd(false);
+  }
+  // дах і дно
+  for(const q of mods){
+    const tbOf=rc=>{const tb=[];for(let k=1;k<q.n;k++)for(const v of JP)tb.push(['c7',k*(S+T)+9-T,v+OFF-rc]);return tb};
+    const L2=q.W-2*T, edOf=rc=>[...J.map(v=>[0,v-rc]),...J.map(v=>[L2,v-rc])];
+    pieces.push({name:`Дах${mt(q)} (вигляд знизу)`,code:mc('ДХ',q),qty:1,L:L2,W:D-RF,h:tbOf(RF),edge:edOf(RF),uName:'від лівого торця',vName:'від переднього краю'});
+    pieces.push({name:`Дно${mt(q)} (вигляд зверху)`,code:mc('ДН',q),qty:1,L:L2,W:D-RB,h:tbOf(RB),edge:edOf(RB),uName:'від лівого торця',vName:'від переднього краю'});
+    if(RISE)pieces.push({name:'Царга верхня',code:'ЦВ',qty:1,L:L2,W:RISE,h:[],edge:[[0,18],[0,RISE-18],[L2,18],[L2,RISE-18]],uName:'від лівого торця',vName:'від низу'});
+  }
+  // нерухомі полиці
+  const shelfGroups={};
+  for(let k=0;k<n;k++){
+    const first=mods.some(q=>q.a===k), left=(first?A:B).map(v=>v-10), right=A.map(v=>v-10);
+    const cnt=sec[k].shelves.filter(s=>s.fixed).length;
+    if(!cnt)continue;
+    const key=first?'a':'b';
+    shelfGroups[key]=shelfGroups[key]||{name:first?(M>1?'Нерухома полиця, перша секція корпусу ('+mods.map(q=>'секція '+(q.a+1)).join(', ')+')':'Нерухома полиця, секція 1'):(M>1?'Нерухома полиця, решта секцій':'Нерухома полиця, секції 2+'),qty:0,L:S,W:SD,h:[],edge:[...left.map(v=>[0,v]),...right.map(v=>[S,v])],uName:'ширина',vName:'від переднього краю'};
+    shelfGroups[key].qty+=cnt;
+  }
+  pieces.push(...Object.values(shelfGroups));
+  // проставки й шухляди
+  for(let k=0;k<n;k++)if(sec[k].drw.length){
+    const z=sec[k].dz, h=[];
+    for(const y of sec[k].drw)for(const v of [37,Math.round(SD/2),SD-37])h.push(['slide',y+40+10-z.lo,v]);
+    pieces.push({name:`Проставка під шухляди, секція ${k+1}`,qty:2,L:z.hi-z.lo,W:SD,h,edge:[],uName:'від низу',vName:'від переднього краю'});
+    pieces.push({name:`Шухляда: бік, секція ${k+1}`,qty:2*sec[k].drw.length,L:sec[k].nom,W:200,h:[9,sec[k].nom-9].flatMap(u=>[40,160].map(v=>['c7',u,v])),edge:[],uName:'довжина',vName:'від низу'});
+    const fl=sec[k].bw-2*T;
+    pieces.push({name:`Шухляда: перед / зад, секція ${k+1}`,qty:2*sec[k].drw.length,L:fl,W:200,h:[],edge:[[0,40],[0,160],[fl,40],[fl,160]],uName:'довжина',vName:'від низу'});
+  }
+  // фасади
+  for(const d of doors){
+    if(d.fill)continue;
+    const v=d.left?22:d.w-22;
+    pieces.push({name:`Фасад ${d.i+1} (вигляд спереду, чашки з тилу)`,code:'Ф'+(d.i+1),qty:1,L:d.h,W:d.w,h:d.hinges.map(y=>['cup',y-d.y,v]),edge:[],uName:'від низу',vName:'від лівого краю',door:d});
+  }
+  let holes=0,cups=0,conf=0,tie=0;
+  for(const p of pieces){
+    for(const x of p.h){if(x[0]==='c7'){holes+=p.qty;conf+=p.qty}else if(x[0]==='pin'||x[0]==='plate')holes+=p.qty;else if(x[0]==='tie'){holes+=p.qty;tie+=p.qty}else if(x[0]==='cup')cups+=p.qty}
+    holes+=p.edge.length*p.qty;
+  }
+  return {pieces,holes,cups,conf,tie:tie/2};
+}
+const SORTS=[(a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h,(a,b)=>b.w*b.h-a.w*a.h,(a,b)=>b.w-a.w||b.h-a.h,(a,b)=>b.h-a.h||b.w-a.w,(a,b)=>(b.w+b.h)-(a.w+a.h)];
+function pack(items,rot,rems){
+  let best=null;
+  for(let si=0;si<SORTS.length;si++)for(const sp of [0,1])for(const rb of rems&&rems.length?[1,0]:[0]){
+    const r=packOnce(items,rot,rems,SORTS[si],sp,rb);
+    const nw=r.filter(x=>!x.rem), n=nw.length;
+    const mf=Math.max(0,...nw.flatMap(x=>x.free.map(f=>f.w*f.h)));
+    const key=n*1e9-mf;
+    if(!best||key<best.key)best={key,r};
+  }
+  const uw=SW-2*TRIM, uh=SH-2*TRIM, cnt=()=>best.r.filter(x=>!x.rem).length;
+  if(!(rems&&rems.length)&&DEEP){
+    const fit=items.filter(p=>(p.sL<=uw&&p.sW<=uh)||(rot&&p.sW<=uw&&p.sL<=uh)), LB=Math.ceil(fit.reduce((a,p)=>a+p.qty*(p.sL+KERF)*(p.sW+KERF),0)/((uw+KERF)*(uh+KERF)));
+    let seed=12345;const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
+    for(let it=0;it<DEEP&&cnt()>LB;it++){
+      const w=new Map(items.map(p=>[p,1+(rnd()-.5)*(it%3===0?.15:it%3===1?.5:1)])), b=SORTS[it%SORTS.length], key=o=>(b===SORTS[1]?o.w*o.h:b===SORTS[2]?o.w:b===SORTS[3]?o.h:Math.max(o.w,o.h))*w.get(o.p);
+      const r=packOnce(items,rot,rems,(x,y)=>key(y)-key(x),it%2,0);
+      if(r.filter(x=>!x.rem).length<cnt()&&r.over.length===best.r.over.length)best={r};
+    }
+  }
+  return best.r;
+}
+let DEEP=400;
+const overOf=sh=>sh.over||[];
+function packOnce(items,rot,rems,sortFn,split,remBonus){
+  const uw=SW-2*TRIM, uh=SH-2*TRIM, sheets=[], over=[];
+  for(const r of rems||[])for(let i=0;i<r.qty;i++)sheets.push({rem:r,w:r.L,h:r.W,trim:0,free:[{x:0,y:0,w:r.L,h:r.W}],placed:[]});
+  const list=[];
+  for(const p of items)for(let i=0;i<p.qty;i++)list.push({p,w:p.sL,h:p.sW});
+  list.sort(sortFn);
+  for(const it of list){
+    let best=null;
+    for(const s of sheets)for(let fi=0;fi<s.free.length;fi++){
+      const f=s.free[fi];
+      for(const r of rot?[false,true]:[false]){
+        const w=(r?it.h:it.w)+KERF, h=(r?it.w:it.h)+KERF;
+        if(w<=f.w+KERF&&h<=f.h+KERF){
+          const sc=Math.min(f.w-w,f.h-h)-(s.rem&&remBonus?1e6:0);
+          if(!best||sc<best.sc)best={s,fi,r,w,h,sc};
+        }
+      }
+    }
+    if(!best){
+      const fitN=it.w<=uw&&it.h<=uh, fitR=rot&&it.h<=uw&&it.w<=uh;
+      if(!fitN&&!fitR){over.push(it.p);continue}
+      const s={rem:null,w:SW,h:SH,trim:TRIM,free:[{x:0,y:0,w:uw,h:uh}],placed:[]};sheets.push(s);
+      const r=!fitN;
+      best={s,fi:0,r,w:(r?it.h:it.w)+KERF,h:(r?it.w:it.h)+KERF};
+    }
+    const f=best.s.free.splice(best.fi,1)[0];
+    best.s.placed.push({x:f.x,y:f.y,w:best.w-KERF,h:best.h-KERF,p:it.p});
+    const rw=f.w-best.w, rh=f.h-best.h;
+    if(split?rw>=rh:rw<rh){
+      if(rw>0)best.s.free.push({x:f.x+best.w,y:f.y,w:rw,h:Math.min(best.h,f.h)});
+      if(rh>0)best.s.free.push({x:f.x,y:f.y+best.h,w:f.w,h:rh});
+    }else{
+      if(rw>0)best.s.free.push({x:f.x+best.w,y:f.y,w:rw,h:f.h});
+      if(rh>0)best.s.free.push({x:f.x,y:f.y+best.h,w:Math.min(best.w,f.w),h:rh});
+    }
+  }
+  const res=sheets.filter(s=>!s.rem||s.placed.length);res.over=over;return res;
+}
+const nNew=sh=>sh.filter(s=>!s.rem).length;
+function leftovers(sh){
+  const out=[];
+  for(const s of sh)for(const f of s.free){const L=Math.max(f.w,f.h),W=Math.min(f.w,f.h);if(L>=cfg.remL&&W>=cfg.remW)out.push({s,f,L:Math.floor(L-KERF),W:Math.floor(W-KERF)})}
+  return out;
+}
+function estimate(c,m){
+  KERF=c.kerf||4;
+  const HG=c.hinge&&HINGES[c.hinge];
+  if(HG&&m.doors.length){
+    c.hwPrices=Object.assign({},HG.full!=null?{hinge:HG.full}:{},HG.h!=null?{hingeHalf:HG.h}:{},c.hwPrices||{});
+    if(c.open==='push'&&HG.spring)m.errs.push(`Петлі ${HG.name} мають пружину: з push-to-open двері не відкриються. Візьміть ${Object.values(HINGES).filter(x=>!x.spring).map(x=>x.name).join(' або ')}, або ручки.`);
+    if(c.open!=='push'&&!HG.spring)m.errs.push(`Петлі ${HG.name} без пружини: з ручками двері не триматимуться зачиненими. Потрібні петлі з пружиною.`);
+  }else if(c.hinge&&!HG)m.errs.push(`Петлі «${c.hinge}» немає в каталозі: ${Object.keys(HINGES).join(', ')}.`);
+  const L=+c.lvl, E={0:0,1:.5,2:2};
+  for(const p of m.parts){p.sL=p.L-E[p.e[2]]-E[p.e[3]];p.sW=p.W-E[p.e[0]]-E[p.e[1]]}
+  const dC=DECORS.find(d=>d.id===c.decC), dF=DECORS.find(d=>d.id===c.decF);
+  const sameDecor=c.decC===c.decF;
+  const corp=m.parts.filter(p=>p.mat==='C'||(sameDecor&&p.mat==='F'));
+  const k10=m.parts.filter(p=>p.mat==='K'), sK=k10.length?pack(k10,!(DECORS.find(d=>d.id===c.decF)||{}).grain):[];
+  const fac=sameDecor?[]:m.parts.filter(p=>p.mat==='F');
+  const hdf=m.parts.filter(p=>p.mat==='H');
+  const st=id=>c.useStock?stock.filter(x=>x.dec===id):[];
+  const sC=pack(corp,!dC.grain,st(dC.id)), sF=fac.length?pack(fac,!dF.grain,st(dF.id)):[], sH=pack(hdf,true);
+  const anal=(name,dec,sh,P,items,rot)=>{
+    if(!sh.length)return null;
+    const nw=sh.filter(s=>!s.rem), last=nw[nw.length-1];
+    const base=sh.some(s=>s.rem)?nNew(pack(items,rot,[])):nw.length;
+    const use=last?last.placed.reduce((a,r)=>a+r.w*r.h,0)/(SW*SH):0;
+    const lo=leftovers(sh), area=lo.reduce((a,r)=>a+r.L*r.W,0);
+    return {name,dec,sh,P,n:nw.length,saved:base-nw.length,use,overpay:last?P*(1-use):0,lo,area,val:area/(SW*SH)*P*c.remP/100,plusOne:P*(1-c.remP/100),usedRems:sh.filter(s=>s.rem)};
+  };
+  const an=[anal('Корпус'+(sameDecor?' і фасади':''),dC,sC,c.pC,corp,!dC.grain),anal('Фасади',dF,sF,c.pF,fac,!dF.grain)].filter(Boolean);
+  let cut=0, e2=0, e05=0;
+  for(const p of m.parts){
+    cut+=p.qty*(p.sL+p.sW)/1000;
+    for(let i=0;i<4;i++){const len=(i<2?p.L:p.W)/1000*p.qty;if(p.e[i]===2)e2+=len;else if(p.e[i]===1)e05+=len}
+  }
+  // штанга продається хлистами 3000 мм: розкладаємо відрізки (S−2 мм) first-fit-decreasing з пропилом 4 мм
+  const barsNeeded=m=>{const bars=[];for(const L of [...m.hw.railCuts].sort((a,b)=>b-a)){const i=bars.findIndex(r=>r>=L);if(i<0)bars.push(3000-L-4);else bars[i]-=L+4}return bars.length};
+  const hw=m.hw, hwDef=new Set(), NEW=new Set(['hingeInset','hingeAlu','glassFront','glassShelf','railPull','pullShoes','pullTrousers','pullBasket','lift','mill']), pr=k=>{if(c.hwPrices&&c.hwPrices[k]!=null)return +c.hwPrices[k];if(!NEW.has(k)||hw[k]||(k==='glassFront'&&m.glassDoors.length))hwDef.add(k);return HW[k][L]};
+  const hwRows=[
+    ['Петля накладна'+(HG?' '+HG.name:c.open==='push'?' без пружини':' з доводчиком'),hw.hingeFull,pr('hinge')],
+    ['Петля напівнакладна'+(HG?' '+HG.name:c.open==='push'?' без пружини':' з доводчиком'),hw.hingeHalf,pr('hingeHalf')],
+    ['Петля вкладна'+(HG?' '+HG.name:' з доводчиком'),hw.hingeInset,pr('hingeInset')],
+    ['Петля під алюмінієву рамку (Blum CLIP top 95°, 71T950A або аналог)',hw.hingeAlu,pr('hingeAlu')],
+    ['Фасад у рамці зі склом або дзеркалом, м²',+m.glassDoors.reduce((a,d)=>a+d.w*d.h/1e6,0).toFixed(2),pr('glassFront')],
+    ['Полиця з гартованого скла 8 мм, шліфований край',hw.glassShelf,pr('glassShelf')],
+    ['Штанга висувна торцева',hw.railPull,pr('railPull')],
+    ...Object.values(XT.PULLS).map(p=>[p.name,hw[p.key],pr(p.key)]),
+    ['Гардеробний ліфт Muller, до 12 кг',hw.lift,pr('lift')],
+    ['Фрезерування вирізу в ЛДСП',hw.mill,pr('mill')],
+    [m.pushLong?'Push-to-open TIP-ON, довга версія (двері > 1300 мм), з адаптерною планкою':'Push-to-open',hw.push,pr('push')],
+    [m.kt?'Ручка врізна або профільна (накладна зачепить сусідні двері)':'Ручка',hw.handle,pr('handle')],
+    ['Напрямні кулькові повного висуву 45 мм, пара',hw.slide,pr('slide')],
+    ['Штанга 3 м (відрізки: '+hw.rail+' шт., разом '+Math.round(hw.railMM)+' мм)',hw.rail?barsNeeded(m):0,pr('rail')],
+    ['Тримач штанги',hw.holder,pr('holder')],
+    ['Конфірмат 7×50',Math.ceil(hw.conf*1.1),pr('conf')],
+    ['Заглушка конфірмата',Math.ceil(hw.conf*.6),pr('cap')],
+    ['Полицетримач',Math.ceil(hw.pin*1.1),pr('pin')],
+    ['Ніжка регульована',hw.leg,pr('leg')],
+    ...(hw.iron?[['Прасувальна дошка висувна Häfele Ironfix 568.60.780 (монтажна ширина 520 мм)',hw.iron,pr('iron')]]:[]),
+    ...(hw.tie?[['Стяжка міжсекційна Ø5 під пакет 36 мм (Hettich VHS 79660 або аналог)',hw.tie,pr('tie')]]:[])].filter(r=>r[1]>0);
+  const hwSum=hwRows.reduce((a,r)=>a+r[1]*r[2],0);
+  const conRows=consumables(m), conSum=conRows.reduce((a,r)=>a+r[1]*r[2],0);
+  let kp=null;
+  if(m.kupe){const q=c.sliding||{}, sp=q.prices||{}, H=m.kupe.hw, spr=k=>{if(sp[k]!=null)return +sp[k];hwDef.add('sliding.'+k);return SPR[k][L]};
+    const r=q.kitPrice!=null?[['Комплект розсувної системи за розрахунком ViyarPro',1,+q.kitPrice]]:[
+      ['Напрямна верхня, м',H.trackTop,spr('trackTop')],['Напрямна нижня, м',H.trackBottom,spr('trackBottom')],['Профіль-ручка вертикальний, м',H.handle,spr('handle')],['Профіль горизонтальний верхній, м',H.horizTop,spr('horizTop')],['Профіль горизонтальний нижній, м',H.horizBottom,spr('horizBottom')],
+      ['Комплект роликів на двері ('+(Math.max(...m.kupe.mods.flatMap(z=>z.doors.map(d=>d.kg)))>50?'Преміум, до 80 кг':'Стандарт, до 50 кг')+')',H.rollers,spr('rollers')],...(H.brush?[['Шлегель (щітка), м',H.brush,spr('brush')]]:[]),['Стопор дверей',H.stopper,spr('stopper')],...(H.mirror?[['Дзеркало 4 мм з плівкою, м²',H.mirror,spr('mirror')]]:[])];
+    kp={rows:r,sum:r.reduce((a,x)=>a+x[1]*x[2],0)};}
+  if(m.kt){const sp=(c.sliding||{}).prices||{}, r=(c.sliding||{}).kitPrice!=null?[['Комплект '+m.kt.name+' за рахунком постачальника',1,+c.sliding.kitPrice]]:m.KTS.items(m.kt.n,m.kt.track_len,m.kt.big).map(x=>[x[0],x[1],sp[x[3]]!=null?+sp[x[3]]:x[2]]);kp={rows:r,sum:r.reduce((a,x)=>a+x[1]*x[2],0)}}
+  const rows=[
+    ['ЛДСП корпус ('+dC.name.toLowerCase()+')',nNew(sC)+' лист.'+(sC.length>nNew(sC)?' + залишки':''),nNew(sC)*c.pC],
+    sF.length?['ЛДСП фасади ('+dF.name.toLowerCase()+')',nNew(sF)+' лист.'+(sF.length>nNew(sF)?' + залишки':''),nNew(sF)*c.pF]:null,
+    sK.length?['ЛДСП 10 мм, наповнення дверей ('+dF.name.toLowerCase()+')',nNew(sK)+' лист.',nNew(sK)*(c.pK!=null?+c.pK:(hwDef.add('pK'),2400))]:null,
+    ['ДВП 3 мм',sH.length+' лист.',sH.length*c.pH],
+    ['Порізка',mm(cut)+' м.п.',cut*c.sCut],
+    ['Крайкування',mm(e2+e05)+' м.п.',(e2+e05)*c.sEdge],
+    ['Крайка 2 мм / 0,5 мм',mm(e2)+' / '+mm(e05)+' м.п.',e2*c.mE2+e05*c.mE2*.45],
+    ['Свердління',m.holes+' отв.',m.holes*c.sDrill],
+    ['Чашки петель',m.cups+' шт.',m.cups*c.sCup],
+    ['Фурнітура',hwRows.length+' поз.',hwSum],
+    kp?['Розсувна система',kp.rows.length+' поз.',kp.sum]:null,
+    ['Розхідники',conRows.length+' поз.',conSum],
+    ['Доставка','',c.sDel]].filter(Boolean);
+  const cost=rows.reduce((a,r)=>a+r[2],0);
+  const price=cost*c.coef, asm=price*c.asm/100, profit=price-cost-asm;
+  return {sC,sF,sH,sK,kp,an,rows,hwRows,conRows,cost,price,asm,profit,dC,dF,sameDecor,hwDefault:[...hwDef]};
+}
+const CONP={'Шуруп 4×16':.4,'Шуруп 4×30':.6,'Цвях для ДВП 1,6×25':.15,'Кліпса цоколя':15,'Кутик кріплення до стіни':20,'Дюбель-шуруп 6×40':4,'Відбійник самоклейний':2};
+function consumables(m){
+  const agg={};
+  for(const st of plan(m,cfg))for(const it of st.items)if(it[2]==='con')agg[it[0]]=(agg[it[0]]||0)+it[1];
+  return Object.entries(agg).map(([k,q])=>[k,/^(Шуруп|Цвях)/.test(k)?Math.ceil(q*1.1):q,CONP[k]||0]);
+}
+// Скільки влазить. Норми: сорочки ~30 плічок на метр (IKEA ELVARLI: 24–26 на 80 см), 10 складених футболок = 25 см, стос 35 см завширшки,
+// коробка 19 см заввишки. Верхній одяг 12/м, взуття 22 см на пару, коробка 40 см завширшки, стос до 10 речей — припущення.
+function capacity(m){
+  const T1=T, out=[], tot={hang:0,long:0,folded:0,shoes:0,boxes:0,liters:0};
+  m.sec.forEach((s,k)=>{
+    const it=[], sh=[...s.shelves].sort((a,b)=>a.y-b.y), top=m.IZ+m.Hi, W=m.S;
+    const occ=[...sh.map(x=>[x.y,x.y+T1]),...(s.dz?[[s.dz.lo,s.dz.hi]]:[])].sort((a,b)=>a[0]-b[0]);
+    if(s.pull){const p=s.pull;if(p.kind==='shoes')for(const y of p.ys){const n=Math.floor(p.w/220)*2;it.push({kind:'shoes',zone:[y,y+p.h],h:p.h,n,tilt:true,text:`${n} пар взуття на висувній рамці`});tot.shoes+=n}else if(p.kind==='trousers')it.push({kind:'trousers',zone:[s.dz.lo,p.ys[0]+p.h],h:Math.round(p.ys[0]-s.dz.lo),n:8,text:'8 пар штанів'});else{const l=Math.round(440*495*360*.85/1e6);it.push({kind:'basket',zone:[p.ys[0],p.ys[0]+p.h],h:p.h,n:l,text:`кошик для білизни, ${l} л`})}}
+    for(const r of [...s.rails,...(s.lift?[s.lift.y]:[])]){const ry=r+12.5, below=Math.max(m.IZ,...occ.filter(o=>o[1]<=ry).map(o=>o[1])), h=Math.round(ry-below);
+      const kind=h>=1500?'long':h>=950?'coat':'shirt', n=Math.floor(W/1000*30), o=Math.floor(W/1000*12);
+      it.push({kind,zone:[below,ry],h,n,outer:o,text:`${n} сорочок або ${o} курток на плічках`,note:h>=1500?`довгий одяг до ${Math.round(h/10)-10} см`:h>=950?'сорочки, піджаки, куртки':'сорочки, штани навпіл'});tot.hang+=n;if(h>=1500)tot.long+=o}
+    const lv=[m.IZ,...sh.map(x=>x.y+T1)], up=[...sh.map(x=>x.y),top];
+    lv.forEach((lo,i)=>{const hi=up[i], g=hi-lo;if(g<150)return;if([...s.rails,...(s.valet||[]),...(s.lift?[s.lift.y]:[])].some(r=>r>lo&&r<hi))return;if(s.dz&&s.dz.lo<hi-20&&s.dz.hi>lo+20)return;
+      if(i===0){const n=Math.floor(W/220);it.push({kind:'shoes',zone:[lo,hi],h:Math.round(g),n,text:`${n} пар взуття`});tot.shoes+=n}
+      else if(i===lv.length-1){const n=Math.floor(W/400)*Math.max(1,Math.min(2,Math.floor((g-20)/190)));it.push({kind:'boxes',zone:[lo,hi],h:Math.round(g),n,text:`${n} коробок`});tot.boxes+=n}
+      else{const p=Math.max(1,Math.floor(W/350)), q=Math.min(10,Math.floor((g-40)/25)), n=p*q;it.push({kind:'folded',zone:[lo,hi],h:Math.round(g),n,piles:p,text:`${n} складених речей`});tot.folded+=n}});
+    for(const r of s.valet||[]){const ry=r+12.5, below=Math.max(m.IZ,...occ.filter(o=>o[1]<=ry).map(o=>o[1])), h=Math.round(ry-below), n=Math.floor((m.SD-60)/1000*30);it.push({kind:h>=1500?'long':h>=950?'coat':'shirt',zone:[below,ry],h,n,outer:Math.floor((m.SD-60)/1000*12),text:`${n} сорочок на висувній штанзі`,note:'плічка лицем до дверей'});tot.hang+=n}
+    s.drw.forEach((y,j)=>{const l=Math.round((s.bw-2*T1)*(s.nom-2*T1)*180/1e6);it.push({kind:'drawer',zone:[y,y+330],h:200,n:l,text:`шухляда ${l} л`});tot.liters+=l});
+    if(s.iron)it.push({kind:'iron',zone:[s.iron.y,s.iron.y+s.iron.h],h:140,n:1,text:'прасувальна дошка'});
+    out.push({k,w:Math.round(W),items:it.sort((a,b)=>b.zone[0]-a.zone[0])});
+  });
+  return {sections:out,total:tot};
+}
+function plan(m,c){
+  const n=m.n, nH=c.nH, S=[], L=m.lab, byCode=cd=>L.find(l=>l.code===cd);
+  const dStand=Math.hypot(m.liftH,m.liftD||m.D), dLegs=Math.hypot(m.kt?m.liftH+10:m.H+PL,m.liftD||m.D), kt=m.kt, bigC=kt&&kt.big?(kt.big==='left'?'БЛ':'БП'):null;
+  const hinges=m.doors.reduce((a,d)=>a+d.hc,0);
+  const {mods,M,mc,mt}=m, lc=k=>{const q=mods.find(z=>z.a===k);return q?mc('БЛ',q):'ПР'+k}, rc=k=>{const q=mods.find(z=>z.b===k);return q?mc('БП',q):'ПР'+(k+1)};
+  const pcode=p=>p[0]==='P'?'ПР'+p.slice(1):(p[0]==='L'?'БЛ':'БП')+p.slice(1);
+  const panelOf=d=>d.left?lc(d.i):rc(d.i);
+  const pl={};for(const d of m.doors)pl[panelOf(d)]=(pl[panelOf(d)]||0)+d.hc;
+  const railPanels=[];m.sec.forEach((s,k)=>{if(s.rails.length)railPanels.push(`секція ${k+1}: ${lc(k)} і ${rc(k)}`)});
+  S.push({t:'Розкладіть і промаркуйте деталі',parts:['усі'],items:[],act:[`Звірте ${L.reduce((a,l)=>a+(l.qty||1),0)} деталей зі вкладкою «Маркування».`,`Наклейте на тильний (нелицьовий) бік кожної деталі малярний скотч із кодом. Стрілкою позначте передній край, де крайка 2 мм.`,`Сколи й подряпини сфотографуйте до збирання.`,'Деталі щойно зі складу або з морозу: витримайте 48 годин у кімнаті, лежачи на рівному.',...(m.weights.heavy.length?[`Понад 25 кг, носити вдвох: ${m.weights.heavy.join(', ')}. Усього ${m.weights.total} кг.`]:[])],chk:'Кількість деталей збігається, крайка стоїть на передніх торцях.'});
+  S.push({t:'Підготуйте інструмент і місце',parts:[],items:[],act:['Шуруповерт, біта-шестигранник 4 мм під конфірмати, біта PH2, рулетка, рівень 1 м, кутник, гумовий молоток, ножівка по металу для штанг, олівець, малярний скотч.','Застеліть підлогу картоном, щонайменше 3×1,5 м.'],chk:'Інструмент заряджений, біти під конфірмат і PH2 на місці.'});
+  if(m.cuts.length)S.push({t:'Вирізи й отвори',parts:[...new Set(m.cuts.map(z=>z.code))],items:[],act:m.cuts.map(z=>`${z.code}: ${z.type==='hole'?`отвір Ø${mm(z.w)} мм`:z.type==='corner'?`виріз кута ${mm(z.w/10)}×${mm(z.h/10)} см`:`вікно ${mm(z.w/10)}×${mm(z.h/10)} см`} — ${z.what[0].toLowerCase()+z.what.slice(1)}; ${z.type==='corner'?'задній нижній кут':z.code.startsWith('ЗС')?`${mm(z.v)} мм від лівого краю, ${mm(z.u)} мм від низу`:z.code.startsWith('ЦК')?`${mm(z.u)} мм від лівого торця, ${mm(z.v)} мм від низу`:z.code.startsWith('С')?`${mm(z.u)} мм від лівого торця, ${mm(z.v)} мм від переднього краю`:`${mm(z.u)} мм від низу, ${mm(z.v)} мм від переднього краю`}${z.hand?' (ДВП ріжемо на місці)':''}.`).concat(['Зріз ЛДСП, який лишається відкритим, заклейте крайкою або силіконом: край плити боїться води.']),chk:'Кожен виріз звірено з розеткою, трубою чи плінтусом на об\'єкті до різання.'});
+  if(hinges)S.push({t:'Прикрутіть планки петель до стінок',parts:Object.keys(pl),items:[['Планка петлі',hinges,'hw'],['Шуруп 4×16',hinges*2,'con']],act:[...Object.entries(pl).map(([p,q])=>`${p}: ${q} планок, висоти — на карті цієї деталі.`),'Робіть це до збирання, поки стінки лежать: так легше дістати.'],chk:'Кожна планка за 37 мм від переднього краю, на висотах з карти.'});
+  if(m.hw.holder)S.push({t:'Прикрутіть тримачі штанг',parts:railPanels.length?[]:[],items:[['Тримач штанги',m.hw.holder,'hw'],['Шуруп 4×16',m.hw.holder*2,'con']],act:[...railPanels.map(r=>`${r}: по одному тримачу, висоти — на картах деталей.`)],chk:'Тримачі однієї секції на одній висоті: перевірте рівнем.'});
+  const legsFirst=dLegs<nH-15;
+  if(M>1)S.push({t:`Порядок: ${M} корпуси збираються й піднімаються по черзі`,parts:[],items:[],act:[`Кожен корпус збирайте окремо, повністю, і одразу ставте на місце: ${mods.map(q=>`корпус ${q.j+1} — секції ${q.a+1}${q.b>q.a?'–'+(q.b+1):''}, ${Math.round(q.W)} мм`).join('; ')}.`,'Головки конфірматів на стінках стику закрутіть урівень або глибше: виступ не дасть корпусам зійтися.'],chk:'Деталі розкладено по корпусах: цифра в кінці коду (БЛ1, ДХ2) — номер корпусу.'});
+  for(const q of mods){
+    const X=M>1?`Корпус ${q.j+1}. `:'', cL=mc('БЛ',q), dx=mc('ДХ',q), dn=mc('ДН',q), nz=mc('НЖ',q);
+    const legs=m.boxes.filter(b=>b.code===nz).length;
+    S.push({t:X+'Зберіть основу: ліва стінка, дах і дно',parts:[cL,dx,dn],items:[['Конфірмат 7×50',6,'hw']],act:[kt?`Збираємо лицем догори: ${cL}, ${dx} і ${dn} стоять на задніх торцях, на картоні. Ззаду все врівень, спереду — ні: ${bigC?`${bigC} довша за другу боковину на ${mm(kt.side_big-kt.side)} мм, `:''}дах коротший за меншу боковину на ${mm(kt.rf)} мм, дно — на ${mm(kt.rb)} мм.`:`Збираємо лицем донизу на картоні: ${cL}, ${dx} і ${dn} стоять на передній крайці, задні торці вгорі.`,`Притисніть ${dx} і ${dn} торцями з отворами Ø5 до внутрішнього боку ${cL}.`,`Збоку, крізь ${cL}, закрутіть по 3 конфірмати в ${dx} і в ${dn}. Другий тримає деталі.`],chk:'Кути 90°: перевірте кутником.'});
+    for(let k=q.a;k<=q.b;k++){
+      const fx=L.filter(l=>l.sec===k&&l.fixed), right=rc(k), left=lc(k);
+      S.push({t:X+`Секція ${k+1}: нерухомі полиці й ${k<q.b?'перегородка '+(k+1):'права стінка'}`,parts:[...fx.map(l=>l.code),right],items:[['Конфірмат 7×50',fx.length*6+6,'hw']],act:[...(k===q.a?[kt?'Під полиці підкладіть обрізки 10 мм: ззаду вони коротші за боковини. Перегородки ззаду врівень.':`Під полиці${m.OFF?' й перегородки':''} підкладіть обрізки: полиця глибше краю боковини на ${mm(m.OFF+10)} мм${m.OFF?`, перегородка — на ${m.OFF} мм`:''}.`]:[]),`Прикрутіть до ${left} нерухомі полиці: ${fx.map(l=>`${l.code} (${l.where.split(', ')[1]})`).join('; ')} — по 3 конфірмати в кожну.`,`Приставте ${right} до торців полиць, ${dx} і ${dn}.`,`Закрутіть крізь ${right} по 3 конфірмати в кожну полицю, у ${dx} і в ${dn}.`],chk:`${right} стоїть паралельно ${left}: виміряйте відстань угорі й унизу, різниця до 1 мм.`});
+    }
+    if(m.RISE)S.push({t:X+'Царга верхня',parts:['ЦВ'],items:[['Конфірмат 7×50',4,'hw']],act:[`Поставте ЦВ на дах між боковинами, лицем уперед, за ${mm((112+0)/10)} см від переднього краю даху: попереду ходитимуть ролики.`,'Закрутіть по 2 конфірмати крізь кожну боковину.'],chk:'Царга щільно лежить на даху, верх урівень з боковинами.'});
+    S.push({t:X+'Перевірте діагоналі',parts:[],items:[],act:[`Виміряйте обидві діагоналі фронту: близько ${Math.round(Math.hypot(q.W,m.H))} мм.`,'Якщо різниця більша за 2 мм, підбийте корпус за довший кут гумовим молотком.'],chk:'Різниця діагоналей не більше 2 мм.'});
+    const nails=Math.ceil((2*(q.W+m.H)+(q.n-1)*m.Hi+L.filter(l=>l.fixed&&l.sec>=q.a&&l.sec<=q.b).length*m.S)/110), zs=L.filter(l=>l.code.startsWith('ЗС')&&l.mod===q.j);
+    S.push({t:X+'Задня стінка',parts:zs.map(l=>l.code),items:[['Цвях для ДВП 1,6×25',nails,'con']],act:[...(kt?[`Удвох переверніть корпус лицем донизу${bigC?`. Під меншу боковину підкладіть бруски ${mm(kt.side_big-kt.side)} мм`:''}.`]:[]),`Покладіть ${zs.map(l=>`${l.code} ${mm(l.L)}×${mm(l.W)} мм`).join(', ')} на корпус гладким боком усередину${zs.length>1?'; стик частин — посередині перегородки':''}.`,'Прибийте спершу 4 кути, потім по периметру кожні 100–110 мм, далі по перегородках і нерухомих полицях (наметьте їх лінією олівцем).'],chk:'Діагоналі не змінилися після прибивання.'});
+    if(dStand>=nH-15)S.push({t:X+'Увага: корпус не підніметься',parts:[],items:[],act:[`Діагональ корпусу ${Math.round(dStand)} мм більша за висоту ${nH} мм. Збирайте корпус стоячи на місці або зменште висоту щонайменше на ${Math.ceil(dStand-nH+20)} мм.`],chk:''});
+    const legItems=[['Ніжка регульована',legs,'hw'],['Шуруп 4×16',legs*4,'con']];
+    const extra=legs>2*(q.n+1)?' Під стиком цоколя спереду — дві ніжки, по одній з кожного боку стику, за 50 мм від нього.':'';
+    if(legsFirst)S.push({t:X+'Ніжки',parts:[nz],items:legItems,act:[`Прикрутіть ${legs} ніжок до ${dn}: по 2 під кожною стінкою і перегородкою, за 50 мм від переднього й заднього краю.${extra}`],chk:'Усі ніжки викручені на однакову висоту.'});
+    S.push({t:X+'Підніміть корпус',parts:[],items:[],act:['Удвох підніміть верхній край і поставте корпус на низ. Тримайте за стінки, не за полиці.',legsFirst?`Діагональ з ніжками ${Math.round(dLegs)} мм менша за висоту ${nH} мм: корпус пройде.`:`З ніжками діагональ ${Math.round(dLegs)} мм більша за висоту ${nH} мм, тож ніжки ставте після підйому.`],chk:'Корпус ніде не зачепив стелю й стіни.'});
+    if(!legsFirst)S.push({t:X+'Ніжки після підйому',parts:[nz],items:legItems,act:[`Нахиліть корпус на один бік і прикрутіть ніжки під протилежною стороною, потім навпаки: разом ${legs} шт.${extra}`],chk:'Корпус стоїть на всіх ніжках.'});
+  }
+  if(M>1)S.push({t:'Стягніть корпуси між собою',parts:[],items:[['Стяжка міжсекційна Ø5 (пакет 36 мм)',m.hw.tie,'hw']],act:['Виставте перший корпус за рівнем ніжками, присуньте наступний і вирівняйте передні краї та верх урівень.','Стисніть стінки стику двома струбцинами через картон.',...mods.slice(1).map((q,i)=>`${mc('БП',mods[i])} + ${mc('БЛ',q)}: 6 стяжок крізь отвори Ø5 на ${m.ties[mc('R',mods[i])].map(y=>Math.round(y-PL)).join(', ')} мм від низу стінки, по дві на рівень (спереду й ззаду).`),'Гільзу вставте з одного боку, гвинт закрутіть з іншого — викруткою, без шуруповерта.'],chk:'Стик без щілини, передні краї врівень (±0,5 мм), верх обох корпусів на одному рівні.'});
+  S.push({t:'Вирівняйте й закріпіть до стіни',parts:[],items:[['Кутик кріплення до стіни',2*M,'con'],['Дюбель-шуруп 6×40',4*M,'con'],['Шуруп 4×16',4*M,'con']],act:['Виставте корпус за рівнем ніжками, з однаковими зазорами по боках ніші.',...(WL.WALLS[c.wallType]?[`Стіна: ${WL.WALLS[c.wallType].name.toLowerCase()}. Замість дюбель-шурупа 6×40 беріть: ${WL.WALLS[c.wallType].korp.toLowerCase()}.`]:[]),M>1?`Прикрутіть по 2 кутики до даху кожного корпусу (${mods.map(q=>mc('ДХ',q)).join(', ')}) і до стіни дюбель-шурупами.`:'Прикрутіть 2 кутики до ДХ і до стіни дюбель-шурупами.'],chk:'Корпус не хитається, верх рівний за рівнем.'});
+  S.push({t:'Цоколь',parts:m.plinth.map(z=>z.code),items:[['Кліпса цоколя',m.legFront,'con']],act:[`Защепніть ${m.legFront} кліпс на передні ніжки, вставте ${m.plinth.map(z=>z.code).join(', ')}.`+(m.pj.length?' Кожен кінець на стику тримає своя ніжка з кліпсою; торці зведіть впритул.':'')+(kt?' Попереду цоколя лишається 5,2 см під нижню напрямну: не зсувайте його вперед.':c.toFloor?' Цоколь сховається за фасадами.':'')],chk:'Цоколь рівно по всій довжині.'});
+  m.sec.forEach((s,k)=>{if(!s.drw.length)return;const dr=s.drw.length,cd=j=>`С${k+1}-Ш${j}`;
+    S.push({t:`Секція ${k+1}: шухляди`,parts:[`С${k+1}-ПСЛ`,`С${k+1}-ПСП`,...Array.from({length:dr},(_,j)=>[cd(j+1)+'-Б',cd(j+1)+'-ПЗ',cd(j+1)+'-ДН',cd(j+1)+'-Ф']).flat()],
+      items:[['Шуруп 4×30',12+dr*4,'con'],['Напрямні кулькові 45 мм, '+s.nom+' мм, пара',dr,'hw'],['Шуруп 4×16',dr*12,'con'],['Конфірмат 7×50',dr*8,'hw'],['Цвях для ДВП 1,6×25',Math.ceil(dr*2*(s.nom+s.bw)/90),'con']],
+      act:[`Прикрутіть проставки С${k+1}-ПСЛ і С${k+1}-ПСП до стінок секції, по 6 шурупів 4×30 з боку проставки.`,'Прикрутіть напрямні на проставки за лініями з карти проставки, по 6 шурупів 4×16 на кожну.',`Зберіть ${dr} коробів: боки (-Б) і перед/зад (-ПЗ), по 4 конфірмати на кут-пару. Прибийте дно (-ДН), перевіривши діагональ короба.`,'Встановіть короби на напрямні. Фасади (-Ф) прикрутіть зсередини 4 шурупами 4×30, зазор 3–4 мм між ними.'],
+      chk:'Шухляди висуваються повністю й не чіпляють петлі.'});});
+  if(c.prefab==='split'){ // шухляди: короб збираємо на складі, на об'єкті лише вставляємо
+    for(let i=0;i<S.length;i++){const z=S[i], mt2=z.t.match(/^Секція (\d+): шухляди$/);if(!mt2)continue;
+      const k=+mt2[1]-1, s=m.sec[k], dr=s.drw.length, P=`С${k+1}-`, box=z.parts.filter(p=>/-Ш\d+-(Б|ПЗ|ДН)$/.test(p));
+      S.splice(i,1,{stage:'sklad',t:`Секція ${k+1}: зібрати короби шухляд`,parts:box,items:[['Конфірмат 7×50',dr*8,'hw'],['Цвях для ДВП 1,6×25',Math.ceil(dr*2*(s.nom+s.bw)/90),'con'],['Напрямні кулькові 45 мм, '+s.nom+' мм, пара',dr,'hw'],['Шуруп 4×16',dr*12,'con']],act:[`Зберіть ${dr} коробів: боки (-Б) ззовні, перед і зад (-ПЗ) між ними, по 2 конфірмати на кут.`,'Вирівняйте діагоналі, прибийте дно (-ДН).',`Розніміть напрямні: внутрішню рейку — на короб, зовнішню — на проставки ${P}ПСЛ і ${P}ПСП за лініями з карти.`],chk:'Діагоналі коробів однакові, рейки паралельні.'},
+        {t:`Секція ${k+1}: встановити шухляди`,parts:[P+'ПСЛ',P+'ПСП',...z.parts.filter(p=>/-Ш\d+-Ф$/.test(p)),...box],items:[['Шуруп 4×30',12+dr*4,'con']],act:[`Прикрутіть проставки ${P}ПСЛ і ${P}ПСП з рейками до стінок, по 6 шурупів 4×30.`,'Вставте короби в рейки до клацання.','Фасади (-Ф) прикрутіть зсередини 4 шурупами 4×30, зазор 3–4 мм між ними.'],chk:z.chk});i++}
+  }
+  if(m.hw.rail)S.push({t:'Штанги',parts:m.sec.flatMap((s,k)=>s.rails.length?[`С${k+1}-ШТ`]:[]),items:[['Штанга',m.hw.rail,'hw']],act:[`Відріжте штанги ножівкою: довжина ${Math.round(m.S-7)} мм (ширина секції мінус 7 мм).`,'Вставте в тримачі.'],chk:'Штанга не провертається й не випадає.'});
+  m.sec.forEach((s,k)=>{if(!s.iron)return;const q=s.iron;S.push({t:`Секція ${k+1}: прасувальна дошка`,parts:[...(q.spacers?[`С${k+1}-ПДЛ`,`С${k+1}-ПДП`]:[]),`С${k+1}-ПД`],items:[['Прасувальна дошка Ironfix',1,'hw'],['Шуруп 4×30',q.spacers?8:0,'con'],['Шуруп 4×16',8,'con']].filter(x=>x[1]),act:[...(q.spacers?[`Прикрутіть проставки С${k+1}-ПДЛ і С${k+1}-ПДП до стінок між полицями Г і Д, по 4 шурупи 4×30.`]:[]),...(q.rest>2?[`Під кріплення дошки з кожного боку покладіть підкладку ${mm(q.rest/2)} мм, щоб вийшла монтажна ширина 520 мм.`]:[]),`Низ механізму — на полиці С${k+1}-Г, ${mm(q.y/10)} см від підлоги. Кріпіть за інструкцією Häfele з комплекту.`],chk:'Дошка виїжджає повністю, не чіпляє двері й фіксується в розкладеному положенні.'})});
+  m.sec.forEach((s,k)=>{const q=s.pull;if(q)S.push({t:`Секція ${k+1}: ${XT.PULLS[q.kind].short}`,parts:[...(q.spacers?[`С${k+1}-ПКЛ`,`С${k+1}-ПКП`]:[]),`С${k+1}-ВС`],items:[[q.name,q.n,'hw'],['Шуруп 4×30',q.spacers?12:0,'con'],['Шуруп 4×16',q.n*12,'con']].filter(x=>x[1]),act:[...(q.spacers?[`Прикрутіть проставки С${k+1}-ПКЛ і С${k+1}-ПКП до стінок, по 6 шурупів 4×30: без них блок зачепить двері й петлі.`]:[]),`Напрямні — ${q.ys.map(y=>mm(y/10)).join(', ')} см від підлоги (низ блока), обидві на одній висоті. Отвори розмітьте за шаблоном з комплекту.`,q.kind==='shoes'?'Рамку нахиліть уперед за паспортом: взуття стоїть підбором до задньої стінки.':q.kind==='basket'?'Раму кошика поставте на напрямні, тканинний мішок одягніть останнім.':'Брючницю кріпіть під полицею К, штани висять складеними навпіл.'],chk:'Блок виїжджає повністю, не чіпляє двері й сам не викочується.'});
+    if(s.lift)S.push({t:`Секція ${k+1}: гардеробний ліфт`,parts:[`С${k+1}-ЛФ`],items:[[s.lift.name,1,'hw'],['Шуруп 4×30',12,'con']],act:[`Кріплення — на обидві стінки, штанга вгорі на ${mm(s.lift.y/10)} см від підлоги.`,'Навантаження до 12 кг: лише легкий одяг, без шуб.'],chk:'Штанга опускається й повертається без перекосу, плічка не чіпляють двері.'});
+    if((s.valet||[]).length)S.push({t:`Секція ${k+1}: висувна штанга`,parts:[`С${k+1}-ШТ`],items:[['Штанга висувна торцева',s.valet.length,'hw'],['Шуруп 4×16',s.valet.length*4,'con']],act:['Прикрутіть до низу полиці по центру секції, вздовж глибини шафи.'],chk:'Штанга висувається повністю, плічка не чіпляють двері.'})});
+  if(m.glassShelves.length)S.push({t:'Скляні полиці',parts:m.glassShelves.map(z=>z.code),items:[['Полицетримач під скло 8 мм з присоскою',m.glassShelves.length*4,'hw']],act:[`Скло ${mm(m.glassShelves[0].w)}×${mm(m.glassShelves[0].d)}×8 мм, гартоване, ${m.glassShelves[0].kg.toFixed(1).replace('.',',')} кг кожне. Беріть у рукавицях.`,'Вставте полицетримачі з гумою, покладіть скло, натисніть до присмоктування.'],chk:'Скло лежить на всіх чотирьох опорах і не дзвенить. Наліпка «гартоване» на місці.'});
+  const adj=L.filter(l=>l.code.includes('-П')&&!l.fixed&&l.code.match(/-П\d/));
+  if(adj.length)S.push({t:'Знімні полиці',parts:adj.map(l=>l.code),items:[['Полицетримач',adj.length*4,'hw']],act:['Вставте по 4 полицетримачі на потрібній висоті (отвори через 32 мм) і покладіть полиці.'],chk:'Полиця не хитається.'});
+  if(kt){const L=kt.track_len, scr=2*(Math.ceil((L-100)/320)+1), gl=kt.system==='glatt', back=kt.doors.filter(d=>!d.front).map(d=>d.code), fr=kt.doors.filter(d=>d.front).map(d=>d.code);
+    S.push({t:'Накладні двері: напрямні',parts:[],items:[['Напрямна верхня, відрізок',1,'hw'],['Напрямна нижня, відрізок',1,'hw'],['Шуруп 4×16',scr,'con']],act:[`Відріжте обидві напрямні: ${mm(L/10)} см. Задирки зніміть напилком.`,gl?'Верхню покладіть на дах, передній край урівень з переднім краєм даху.':'Верхню покладіть полицею на дах: сам профіль стає перед дахом, для нього дах і коротший на 1,85 см.','Нижню прикладіть знизу до дна, передній край урівень з краєм дна.',gl?'Шурупи ставте в отвори профілю, крайні за 5 см від торців, далі через 32 см.':`Шурупи: перший до 5 см від торця, далі не рідше ніж через 32 см. Отвір під упор у профілі — за ${mm(kt.drill_C)} мм від торця, другий ще через 160 мм.`],chk:'Напрямні паралельні й не прогинаються; доводчики й упори вставлено до навішування.'});
+    S.push({t:'Накладні двері: підготувати полотна',parts:[],items:[['Комплект фурнітури '+kt.name,1,'hw'],...(gl?[['Вирівнювач дверей',2*kt.n,'hw']]:[]),['Ручка врізна',kt.n,'hw']],act:[`Полотна ${mm(kt.doors[0].w/10)}×${mm(kt.doors[0].h/10)} см, ${mm(+kt.doors[0].kg.toFixed(1))} кг кожне. Задні: ${back.join(', ')}; передні: ${fr.join(', ')}.`,'Розмітьте ролики й нижні напрямні за шаблоном з комплекту: у таблиці виробника цих отворів немає.',gl?'Поставте по 2 вирівнювачі на тильний бік кожних дверей, уздовж країв.':'На передні двері — ролики з довгими кронштейнами, на задні — з короткими.','Ручку вріжте врівень: виступ зачепить сусідні двері.'],chk:'Кожне полотно рівне: прикладіть правило 2 м, вигин до 2 мм.'});
+    S.push({t:'Накладні двері: навісити',parts:kt.doors.map(d=>d.code),items:[],act:[`Удвох навісьте задні: ${back.join(', ')}. Ролики — на ближню доріжку.`,`Потім передні: ${fr.join(', ')} — на дальню.`,'Заведіть нижні напрямні в профіль, поставте запобіжники від зіскакування.','Гвинтами роликів вирівняйте висоту: низ дверей на 3 см нижче дна корпусу.'],chk:`Перекриття дверей ${mm((kt.doors[0].x+kt.doors[0].w-kt.doors[1].x)/10)} см, щілини однакові зверху й знизу, секції з шухлядами відкриваються повністю.`});
+  }
+    if(m.kupe){const K=m.kupe, ds=K.mods.flatMap(z=>z.doors), nv=K.mods.map(z=>M>1?'НПВ'+(z.mod+1):'НПВ'), nn=K.mods.map(z=>M>1?'НПН'+(z.mod+1):'НПН');
+    const scr=K.mods.reduce((a,z)=>a+2*(Math.ceil(z.track_len/300)+1),0);
+    S.push({t:'Купе: напрямні',parts:[...nv,...nn],items:[['Напрямна верхня, відрізок',nv.length,'hw'],['Напрямна нижня, відрізок',nn.length,'hw'],['Шуруп 4×16',scr,'con'],['Стопор дверей',K.hw.stopper,'hw']],act:[`Відріжте напрямні: ${K.mods.map(z=>mm(z.track_len/10)+' см').join(', ')} (проріз мінус 2 мм). Задирки зніміть напилком.`,'Верхню прикрутіть до даху врівень з передніми краями боковин, шурупи через 30 см.','Стопори вставте в нижню напрямну до того, як її прикрутите.','Нижню поки лише покладіть: її точний зсув відносно верхньої — у паспорті системи. Прикручуйте після пробної навіски дверей.'],chk:'Напрямні паралельні: відстань між ними однакова зліва, посередині й справа, різниця до 2 мм.'});
+    S.push({t:'Купе: збирання дверей',parts:[],items:[['Комплект роликів',K.hw.rollers,'hw'],['Профіль-ручка',ds.length*2,'hw'],['Профіль горизонтальний',ds.length*2,'hw']],act:[...ds.map(d=>`${d.code}: ${mm(d.w/10)}×${mm(d.h/10)} см, наповнення ${d.fill==='mirror'?'дзеркало':'ЛДСП 10 мм'} ${mm(d.fw/10)}×${mm(d.fh/10)} см.`),'Покладіть наповнення на картон, набийте вертикальні профілі гумовим молотком через брусок, потім верхній і нижній горизонтальні.','Стягніть кути гвинтами комплекту, поставте ролики, наклейте шлегель у паз ручки.'],chk:'Діагоналі кожної рамки однакові, різниця до 2 мм.'});
+    S.push({t:'Купе: навісити двері',parts:ds.map(d=>d.code),items:[],act:[`Спершу двері задньої колії: ${ds.filter(d=>d.track).map(d=>d.code).join(', ')}; потім передньої: ${ds.filter(d=>!d.track).map(d=>d.code).join(', ')}.`,'Нахиліть двері верхом до себе, заведіть верх у верхню напрямну, підніміть до упору, натисніть нижні ролики й опустіть на рейку.','Гвинтом нижнього ролика вирівняйте двері: край ручки по всій висоті прилягає до боковини.','Прикрутіть нижню напрямну, виставте стопори.'],chk:`Перекриття дверей ${K.mods.map(z=>mm(z.overlap/10)+' см').join(', ')}, двері ходять без заїдань, секції з шухлядами відкриваються повністю.`});
+    if(m.F)S.push({t:'Фальшпанель верхня',parts:[...m.fan.map(z=>z.code),...L.filter(l=>/^ПЛ\d/.test(l.code)).map(l=>l.code)],items:[['Кутик кріплення до стіни',3*m.fan.length,'con'],['Шуруп 4×16',12*m.fan.length,'con'],m.fan.length>1?['Шуруп 4×30',4*(m.fan.length-1),'con']:null].filter(Boolean),act:['Заміряйте відстань від даху до стелі в 3 точках, підріжте панель за найменшим заміром мінус 2 мм.',...(m.fan.length>1?['З\'єднайте частини планкою зсередини: по 2 шурупи 4×30 у кожну.']:[]),'Прикрутіть по 3 кутики на частину до даху, врівень з передніми краями боковин.'],chk:'Панель щільно до стелі, врівень з корпусом.'});
+  }
+  if(m.fillers.length)S.push({t:'Добірні планки',parts:m.fillers.map(z=>z.code),items:[['Шуруп 4×30',m.fillers.length*4,'con']],act:['Притисніть планку до стіни врівень з фасадом корпусу, проведіть олівцем уздовж стіни через брусок: лінія повторить кривизну.','Зріжте лобзиком з боку стіни (запас 20 мм), стесану крайку зачистіть бруском.','Прикрутіть зсередини крізь боковину, 4 шурупи 4×30 на планку. Щілину до 2 мм закрийте акрилом у тон.'],chk:'Зазор до стіни рівний по всій висоті, планка врівень з корпусом.'});
+  if(m.doors.length){const full=m.hw.hingeFull,half=m.hw.hingeHalf,ins=m.hw.hingeInset,alu=m.hw.hingeAlu,wood=m.doors.filter(d=>!d.fill);
+    S.push({t:'Фасади',parts:m.doors.map(d=>'Ф'+(d.i+1)),items:[full||!(ins||alu)?['Петля накладна'+(m.push?' без пружини':''),full,'hw']:null,ins?['Петля вкладна',ins,'hw']:null,alu?['Петля під алюмінієву рамку',alu,'hw']:null,half?['Петля напівнакладна'+(m.push?' без пружини':''),half,'hw']:null,['Шуруп 4×16',hinges*2,'con'],m.push?['Push-to-open',m.hw.push,'hw']:['Ручка',m.doors.length,'hw'],m.push?['Шуруп 4×16',m.hw.push*2,'con']:['Відбійник самоклейний',m.doors.length*2,'con']].filter(Boolean),
+      act:[...(wood.length?['Вставте петлі в чашки Ø35 і прикрутіть 2 шурупами 4×16 кожну.']:[]),...(alu?['Петлі скляних фасадів прикрутіть до рамки гвинтами з комплекту, скло не чіпайте.']:[]),...m.doors.map(d=>`Ф${d.i+1}: ${d.hc} петель ${d.fill?'під рамку':m.INSET?'вкладних':d.outer?'накладних':'напівнакладних'}, навісити на ${panelOf(d)}.`),'Клацніть петлі на планки (CLIP).',m.push?`TIP-ON (${m.pushLong?'довга версія':'коротка версія'}) на адаптерних планках біля вільного краю дверей: ${m.doors.map(d=>`Ф${d.i+1} — на ${pcode(d.push.panel)}, ${Math.round(d.push.y)} мм від підлоги`).join('; ')}. Blum радить ставити TIP-ON не далі ~300 мм від місця, куди натискають; пробний монтаж обов'язковий.`:'Прикрутіть ручки й наклейте відбійники.'],chk:''});
+    if(m.F)S.push({t:'Фальшпанель верхня',parts:[...m.fan.map(z=>z.code),...L.filter(l=>/^ПЛ\d/.test(l.code)).map(l=>l.code)],items:[['Кутик кріплення до стіни',3*m.fan.length,'con'],['Шуруп 4×16',12*m.fan.length,'con'],m.fan.length>1?['Шуруп 4×30',4*(m.fan.length-1),'con']:null].filter(Boolean),act:m.fan.length>1?['Заміряйте відстань від даху до стелі в 3 точках на кожну частину; підріжте всі частини на ОДНУ висоту — за найменшим заміром мінус 2 мм (деталі мають запас +30 мм).',`Складіть ${m.fan.map(z=>z.code).join(' + ')} лицем донизу впритул; на стик зсередини прикрутіть планку (${L.filter(l=>/^ПЛ\d/.test(l.code)).map(l=>l.code).join(', ')}): по 2 шурупи 4×30 у кожну частину.`,'Прикрутіть по 3 кутики на кожну частину до даху і до фальшпанелі зсередини, врівень з фасадами. Стик має стати над зазором між фасадами.']:['Заміряйте відстань від ДХ до стелі в 3 точках; підріжте ФВ по найменшому заміру мінус 2 мм (деталь має запас +30 мм).','Прикрутіть 3 кутики до ДХ і до ФВ зсередини, ФВ — врівень з фасадами.'],chk:'ФВ щільно до стелі, зазори з фасадами 3 мм.'});
+    S.push({t:'Регулювання фасадів',parts:[],items:[],act:['Гвинтами петель виставте зазор 3 мм між фасадами й рівний верх.',m.push?'Підкрутіть push-to-open, щоб двері відкривалися легким натисканням і щільно закривалися.':'Перевірте, що двері зачиняються без удару.'],chk:'Зазори однакові по всій висоті.'});}
+  if(c.prefab==='split'){
+    const i=S.findIndex(z=>z.t==='Фасади');
+    if(i>=0){const z=S[i], n=m.doors.reduce((a,d)=>a+d.hc,0);
+      S.splice(i,1,{stage:'sklad',t:'Петлі на фасади',parts:z.parts,items:z.items.filter(x=>/^Петля/.test(x[0])).concat([['Шуруп 4×16',n*2,'con']],m.push?[]:z.items.filter(x=>x[0]==='Ручка')),act:['Вставте петлі в чашки Ø35 і прикрутіть 2 шурупами 4×16 кожну.',...(m.push?[]:['Прикрутіть ручки.']),'Складіть фасади парами лицем до лиця, між ними — плівка.'],chk:'Петлі рівно до краю фасаду, шурупи не проходять крізь лице.'},
+        {t:'Навісити фасади',parts:z.parts,items:z.items.filter(x=>/^Push|^Відбійник/.test(x[0])).concat(m.push?[['Шуруп 4×16',m.hw.push*2,'con']]:[]),act:z.act.filter(a=>!/^Вставте петлі/.test(a)),chk:z.chk})}
+    for(const z of S)if(!z.stage)z.stage=/^(Розкладіть і промаркуйте|Прикрутіть планки|Прикрутіть тримачі|Купе: збирання дверей)/.test(z.t)?'sklad':'obiekt';
+    const a=S.filter(z=>z.stage==='sklad'), b=S.filter(z=>z.stage!=='sklad');S.length=0;S.push(...a,...b);
+  }
+  S.push({stage:c.prefab==='split'?'obiekt':undefined,t:'Фініш',parts:[],items:[['Заглушка конфірмата',Math.ceil(m.hw.conf*.6),'hw']],act:['Вставте заглушки на видимі головки конфірматів.','Зніміть захисну плівку, приберіть стружку, протріть поверхні.','Зніміть малярний скотч із кодами.'],chk:'Всі двері й шухляди ходять вільно, нічого не скрипить.'});
+  return S;
+}
+
+const LED=require('./led.js'), CUT=require('./cutting.js');
+const DEF={nW:1740,nH:2580,nD:600,nS:3,secs:['long','drawers','shelves','long','shelves'],doors:'1',open:'push',decC:'oak',decF:'cash',pC:3300,pF:3300,pH:700,lvl:'1',sCut:29.16,sEdge:61.98,mE2:15,sDrill:8.82,sCup:24.96,sDel:600,coef:1.8,asm:12,usd:42,toFloor:true,sidesF:true,base:'sides',topF:90,tier:'m',kerf:4,doorKgM2:12.6,useStock:false,remL:300,remW:100,remP:40};
+function run(spec){
+  const c=Object.assign({},DEF,spec.config||spec);
+  if(spec.tier_preset&&TIERS[spec.tier_preset]){const t=TIERS[spec.tier_preset];c.tier=spec.tier_preset;for(const k of ['lvl','pC','pF','sEdge','open'])if(!(spec.config&&k in spec.config))c[k]=t[k];}
+  cfg=c; stock=(spec.stock||[]);
+  const prof=CUT.profile(c), errors=[];
+  if(!prof.sheet)errors.push(`Постачальник «${prof.name}»: задайте supplier_profile.sheet [довжина, ширина], trim і kerf.`);
+  SW=(prof.sheet||[2800,2070])[0];SH=(prof.sheet||[2800,2070])[1];TRIM=prof.trim!=null?prof.trim:10;
+  if(c.kerf==null&&prof.kerf!=null)c.kerf=prof.kerf;
+  if(Array.isArray(c.secs)&&c.secs.length<+c.nS)errors.push(`secs описує ${c.secs.length} секцій, а nS = ${c.nS}: задайте тип кожної секції.`);
+  const m=build(c), r=estimate(c,m), steps=plan(m,c);
+  errors.push(...new Set(m.errs));
+  let L=null;
+  if(c.led&&c.led.preset){c.led=XT.ledPreset(c,m);errors.push(...m.errs.filter(e=>/^led\.preset/.test(e)))}
+  if(c.led){
+    const anchors={}, sxk=m.sx, dk=k=>'Дах'+m.mt(m.mods.find(q=>k>=q.a&&k<=q.b)), lpn=k=>{const q=m.mods.find(z=>z.a===k);return q?'Боковина ліва'+m.mt(q):`Перегородка ${k}`}, top=m.IZ+m.Hi;
+    m.sec.forEach((s,k)=>{
+      anchors[`С${k+1}:top`]={len:m.S,panel:dk(k),cablePanel:dk(k),x:sxk(k)+m.S/2,y:top,z:-m.D/2,label:`секція ${k+1}, під дахом`};
+      anchors[`С${k+1}:side`]={len:m.Hi,panel:lpn(k),cablePanel:dk(k),switchPanel:dk(k),x:sxk(k),v:true,y:m.IZ+m.Hi/2,z:-m.OFF-40,label:`секція ${k+1}, вертикально біля лівої стінки`};
+      const rpn=k=>{const q=m.mods.find(z=>z.b===k);return q?'Боковина права'+m.mt(q):`Перегородка ${k+1}`}, dr=m.doors.find(d=>d.i===k), cutH=l=>m.Hi-(dr&&dr.left===l?80*dr.hc:0), nt=l=>dr&&dr.left===l?`, розрізати біля ${dr.hc} петель`:'';
+      if(m.INS){anchors[`С${k+1}:side`].len=cutH(true);anchors[`С${k+1}:side`].label+=nt(true)}
+      anchors[`С${k+1}:sideR`]={len:cutH(false),panel:rpn(k),cablePanel:dk(k),switchPanel:dk(k),x:sxk(k)+m.S,v:true,y:m.IZ+m.Hi/2,z:-m.OFF-15,label:`секція ${k+1}, вертикально біля правої стінки${nt(false)}`};
+      s.shelves.forEach((h,i)=>{anchors[`С${k+1}:shelf${i+1}`]={len:m.S,panel:`Полиця С${k+1} на ${Math.round(h.y)} мм`,cablePanel:lpn(k),switchPanel:dk(k),x:sxk(k)+m.S/2,y:h.y,z:-m.OFS-20,label:`секція ${k+1}, під полицею на ${Math.round(h.y)} мм`}});
+      if(s.rails.length)anchors[`С${k+1}:rail`]={len:m.S,panel:'Штанга',cablePanel:dk(k),switchPanel:dk(k),x:sxk(k)+m.S/2,y:s.rails[0],z:-m.D/2,label:`секція ${k+1}, штанга`};
+    });
+    const psuAt=c.led.psuAt||{x:m.W/2,y:m.IZ+m.Hi+T+20,z:-m.D/2};
+    const lw=[];L=LED.plan(c.led,anchors,psuAt,lw);m.warn.push(...lw,...L.errors.map(e=>'LED: '+e));
+    steps.splice(steps.length-1,0,...LED.steps(L));
+    const lp=c.ledPrices||{}, ledDef=new Set(), lpr=(k,d)=>{if(lp[k]!=null)return +lp[k];ledDef.add(k);return d};
+    L.items=[
+      ['LED-стрічка '+L.voltage+' В, котушка '+(c.led.reelM||5)+' м',L.hw.strip_reels,lpr('reel',600)],
+      ['Профіль алюмінієвий, хлист '+L.hw.profile_bar_mm+' мм',L.hw.profile_bars,lpr('profile',250)],
+      ['Заглушки профілю (пара)',L.hw.profile_pieces,lpr('plugs',20)],
+      ...L.psus.map(p=>['Блок живлення '+p.V+' В '+p.W+' Вт',1,lpr('psu'+p.W,p.W*6)]),
+      ...L.switches.map(s=>[s.name,1,lpr('sw_'+s.switch,250)]),
+      ['Кабель 2×0,75, м',L.hw.cable_m,lpr('cable',25)],
+      ['Розподільник на 6 виходів',L.hw.distributor,lpr('distributor',300)]].filter(x=>x[1]>0);
+    L.pricesDefault=[...ledDef];
+    const ls=L.items.reduce((a,x)=>a+x[1]*x[2],0);
+    if(L.items.length){r.rows.splice(r.rows.length-1,0,['LED-підсвітка',L.items.length+' поз.',ls]);r.cost+=ls;r.price=r.cost*c.coef;r.asm=r.price*c.asm/100;r.profit=r.price-r.cost-r.asm}
+  }
+  last={m,r,steps,cfg:c};
+  const E={0:0,1:.5,2:2};
+  const labels=m.lab.map(l=>Object.assign({},l,{saw_L:l.L-E[l.e[2]]-E[l.e[3]],saw_W:l.W-E[l.e[0]]-E[l.e[1]],qty:l.qty||1}));
+  const sheetOut=sh=>sh.map(s=>({remnant:!!s.rem,w:s.w,h:s.h,trim:s.trim,placed:s.placed.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,name:p.p.name})),free:s.free}));
+  const csv=mats=>m.parts.filter(p=>mats.includes(p.mat)).map(p=>[p.sL,p.sW,p.qty,...p.e].join(';')).join('\n');
+  return {
+    config:c,
+    errors, led:L?Object.assign({},L,{items:undefined}):null, led_items:L?L.items.map(x=>({name:x[0],qty:x[1],price:x[2]})):[], led_prices_default:L?L.pricesDefault:[],
+    geometry:{sheet:[SW,SH],trim:TRIM,W:m.W,H:m.H,D:m.D,S:m.S,Hi:m.Hi,n:m.n,SD:m.SD,IZ:m.IZ,PL,T,F:m.F,sides_to_floor:m.SF,lift_height:m.liftH,...(m.kt?{lift_depth:m.liftD,top_rise:m.RISE}:{}),side_floor_gap:m.sideGap,kerf:c.kerf||4,push_long:!!m.pushLong,partition_depth:m.PD,door_zone:m.OFF,shelf_inset:m.INS,back_gap:m.GB,free_top:m.FREE,fillers:m.fillers,modules:m.mods.map(q=>({first:q.a,last:q.b,x:q.X,W:q.W})),plinth:m.plinth.map(z=>({code:z.code,x:z.x,L:z.L})),top_panel:m.fan.map(z=>({code:z.code,x:z.x,L:z.L}))},
+    overlay:m.kt, sliding:m.kupe, sliding_items:r.kp?r.kp.rows.map(x=>({name:x[0],qty:x[1],price:x[2]})):[],
+    boxes:[...m.boxes.map(b=>({...(b.door?{door:true}:{}),code:b.code||'',name:b.name,x:b.x,y:b.y,z:b.z,w:b.w,h:b.h,d:b.d,mat:b.mat})),...m.anims.filter(a=>a.type==='drawer').flatMap(a=>a.g.items.map(b=>({code:b.code||'',name:'Шухляда',x:b.x,y:b.y,z:b.z,w:b.w,h:b.h,d:b.d,mat:b.mat}))),...m.doors.map(d=>({code:'Ф'+(d.i+1),name:'Фасад',x:d.x,y:d.y,z:d.z||0,w:d.w,h:d.h,d:T,mat:d.fill?'G':'F',door:true}))],
+    sections:m.sec.map((s,k)=>({k,shelves:s.shelves,rails:s.rails,iron:s.iron||null,pull:s.pull||null,lift:s.lift||null,valet:s.valet||[],drawer_zone:s.dz,drawers:s.drw,box_width:s.bw,nominal:s.nom||0})),
+    doors:m.doors.map(d=>({i:d.i,x:d.x,y:d.y,w:d.w,h:d.h,left:d.left,hinges_count:d.hc,outer:d.outer,hinges_y:d.hinges,weight_kg:d.kg,push:d.push||null,...(d.fill?{fill:d.fill}:{}),...(d.z?{inset:true}:{})})),
+    parts:m.parts.map(p=>({name:p.name,L:p.L,W:p.W,saw_L:p.sL,saw_W:p.sW,qty:p.qty,mat:p.mat,edges:p.e})),
+    labels, hardware_counts:m.hw, holes:m.holes, cups:m.cups,
+    cuts:m.cuts, glass:{doors:m.glassDoors,shelves:m.glassShelves}, weights:m.weights, risks:m.risks, questions:XT.questions(m,c),
+    capacity:capacity(m), hinge:c.hinge?Object.assign({id:c.hinge},HINGES[c.hinge]):null,
+    drill:m.dp.pieces.map(p=>({name:p.name,code:p.code||'',qty:p.qty,L:p.L,W:p.W,holes:p.h,edge_holes:p.edge})),
+    sheets:{oversize:[...overOf(r.sC),...overOf(r.sF),...overOf(r.sH),...overOf(r.sK)].map(p=>({name:p.name,L:p.sL,W:p.sW})),corpus:sheetOut(r.sC),fronts:sheetOut(r.sF),hdf:sheetOut(r.sH),doors10:sheetOut(r.sK),new_corpus:nNew(r.sC),new_fronts:nNew(r.sF)},
+    remnants:r.an.map(a=>({name:a.name,decor:a.dec.id,new_sheets:a.n,last_use:a.use,overpay:a.overpay,usable:a.lo.map(x=>({L:x.L,W:x.W})),usable_value:a.val,plus_one_loss:a.plusOne,saved_sheets:a.saved})),
+    hardware_prices_default:r.hwDefault,
+    hardware:r.hwRows.map(x=>({name:x[0],qty:x[1],price:x[2]})),
+    consumables:r.conRows.map(x=>({name:x[0],qty:x[1],price:x[2]})),
+    steps:steps.map(s=>({title:s.t,stage:s.stage||(c.prefab==='split'?'obiekt':null),parts:s.parts,items:s.items.map(i=>({name:i[0],qty:i[1],kind:i[2]})),actions:s.act,check:s.chk})),
+    cost:{rows:r.rows.map(x=>({name:x[0],amount:x[1],uah:x[2]})),total:r.cost,client_price:r.price,assembly:r.asm,profit:r.profit,usd_rate:c.usd},
+    cutting:CUT.build(m.parts.map(p=>({code:'',name:p.name,L:p.L,W:p.W,saw_L:p.sL,saw_W:p.sW,qty:p.qty,mat:p.mat,edges:p.e})),c,{C:r.dC.name,F:r.dF.name,K:r.dF.name,H:'ДВП'}),
+    viyar_csv:{corpus:csv(r.sameDecor?['C','F']:['C']),fronts:r.sameDecor?'':csv(['F']),hdf:csv(['H'])},
+    warnings:m.warn
+  };
+}
+let last=null;
+function getLast(){return last}
+function setDeep(v){DEEP=v}
+function setCut(o){if(o.sheet){SW=o.sheet[0];SH=o.sheet[1]}if(o.trim!=null)TRIM=o.trim;if(o.kerf!=null)KERF=o.kerf;if(o.cfg)cfg=o.cfg;stock=o.stock||[]}
+module.exports={getLast,HINGES,SLIDE,TOPRUN,capacity,build,estimate,plan,setDeep,run,DEF,TIERS,DECORS,pack,nNew,leftovers,overOf,setCut,HW};
+if(require.main===module){
+  const fs=require('fs');const spec=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+  const out=run(spec);const dst=process.argv[3];
+  if(dst)fs.writeFileSync(dst,JSON.stringify(out,null,1));else process.stdout.write(JSON.stringify(out,null,1));
+}
