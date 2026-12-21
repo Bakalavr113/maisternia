@@ -35,7 +35,7 @@ export function specOf(it: Item, cat: CatalogItem[]) {
 export const norm = (r: any) => XT.shelfNorm(r.geometry, r.config) as { kgM: number; kg: number; sag: number; limit: number; ok: boolean; railKg: number };
 export function innerWidth(r: any): number { return r.geometry.S }
 export function calc(it: Item, cat: CatalogItem[]): Result {
-  const spec = specOf(it, cat), r = shafa.run(spec), errors: string[] = [...r.errors], blocks: string[] = [];
+  const spec = specOf(it, cat), c0 = spec.config, r = shafa.run(spec), errors: string[] = [...r.errors], blocks: string[] = [];
   const B = cat.find(c => c.id === it.body), F = cat.find(c => c.id === it.front);
   for (const [n, b] of [['Корпус', B], ['Фасади', F]] as const) { if (!b) errors.push(`${n}: матеріал не вибрано`); else { if (b.thickness !== 18) errors.push(`${n}: ${b.brand} ${b.code} має товщину ${b.thickness} мм, а розрахунок іде лише для 18 мм`); if (b.sheet && b.sheet[1] > 2070) r.warnings.push(`${n}: лист ${b.sheet.join('×')} мм, розкрій пораховано на 2800×2070: реально вийде не гірше`); if (b.sheet && b.sheet[1] < 2070) errors.push(`${n}: лист ${b.sheet.join('×')} мм менший за розрахунковий`) } }
   for (const l of r.labels) if (l.mat !== 'H' && Math.max(l.saw_L, l.saw_W) > MAX_L) errors.push(`${l.code}: ${Math.round(l.saw_L)} мм довше за ${MAX_L} мм, більше з листа 2800 ВіЯр не вирізає. ${/^(Б|Ф\d|ПР)/.test(l.code) ? 'Збільште фальшпанель.' : 'Змініть ширину корпусу або кількість секцій.'}`);
@@ -50,6 +50,8 @@ export function calc(it: Item, cat: CatalogItem[]): Result {
   for (const e of extras) if (e.fit === 'bad') errors.push(`Секція ${e.x.section + 1}, ${e.c.name}: ${e.why}`);
   const d = drill(r, it.config.open === 'handle' && it.config.doors === '1' ? it.handle : null); errors.push(...d.errors);
   if (it.config.open === 'handle' && it.config.doors === '1' && r.sections.some((q: any) => q.drawers.length)) r.warnings.push('Шухляди за дверима: від їхнього фасаду до дверей близько 10 мм, звичайна скоба не стане. Візьміть врізну чи торцеву ручку або зробіть виріз у фасаді шухляди.');
+  if (it.config.open === 'handle' && it.config.doors === '1') { const w = Math.min(...r.sections.filter((q: any) => q.drawers.length).map((q: any) => q.box_width || r.geometry.S)); if (isFinite(w) && it.handle.cc > w - 60) r.warnings.push(`Ручка з міжцентровою ${it.handle.cc} мм не стає на внутрішню шухляду ${Math.round(w)} мм, а ціну пораховано за однакові ручки всюди: для шухляд візьміть іншу.`) }
+  { const h = c0.hinge && HINGES[String(c0.hinge)]; if (h && it.config.doors === '1') { const n = r.hardware.filter((x: any) => /^Петля/.test(x.name)).map((x: any) => x.name).filter((x: string) => (/напівнакладна/.test(x) && h.h == null) || (/^Петля накладна/.test(x) && h.full == null)); if (n.length) r.warnings.push(`${h.name}: ціни для ${/напів/.test(n[0]) ? 'напівнакладної' : 'накладної'} завіси немає, у сумі оцінка.`) } }
   const fac = d.pieces.flatMap(p => p.holes.filter(h => h.place === 'factory').map(() => p.qty)).reduce((a, b) => a + b, 0), site = d.pieces.flatMap(p => p.holes.filter(h => h.place === 'site').map(() => p.qty)).reduce((a, b) => a + b, 0);
   const k = kit(r, it.code, extras.map(e => ({ name: e.c.name, qty: e.x.qty, section: e.x.section, url: e.c.url })), it.drillBy === 'self', fac); errors.push(...k.errors);
   const lines: Line[] = r.cost.rows.map((x: any) => ({ name: x.name, amount: x.amount, uah: x.uah })).filter((x: Line) => x.uah > 0), ex = extras.reduce((a, e) => a + (e.c.price || 0) * e.x.qty, 0);

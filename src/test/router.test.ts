@@ -4,7 +4,7 @@ describe('маршрутизатор', () => {
   it.each([
     ['ось фото ескізу ніші, підганяй', 'zamirnyk kontroler'], ['підбери кошик у першу секцію', 'materialist kontroler'], ['який відступ завіси від краю', 'prysadnyk'], ['роздрукуй гайд', ''], ['дай dxf для цеху', ''],
     ['зроби дешевше', 'materialist rozkriinyk kontroler'], ['нова шафа під ключ, хочу темний дуб', 'konstruktor materialist kontroler'], ['перевір перед порізкою', 'kontroler'], ["зроби картинку в інтер'єрі для інстаграм", 'vizualizator'],
-    ['чому 3 листи, можна менше?', 'rozkriinyk'], ['поясни крок 5 збирання', 'zbyralnyk'], ['зроби знижку клієнту 5%', 'koshtorysnyk'], ['переклади полиці, щоб влізли чоботи', 'konstruktor kontroler'], ['отвори перетинаються, виправ', 'prysadnyk kontroler'], ['заміни завіси на blum', 'materialist kontroler'],
+    ['чому 3 листи, можна менше?', 'rozkriinyk'], ['поясни крок 5 збирання', 'zbyralnyk'], ['зроби знижку клієнту 5%', 'koshtorysnyk'], ['переклади полиці, щоб влізли чоботи', 'konstruktor kontroler'], ['отвори перетинаються, виправ', 'prysadnyk kontroler'], ['заміни завіси на blum', 'pomichnyk'], ['додай у секцію 2 щось для ременів', 'pomichnyk'],
   ])('%s', (t, want) => { expect(ids(t)).toBe(want) });
   it('фото без слів — замірник', () => expect(ids('глянь', { photos: true })).toContain('zamirnyk'));
   it('кожен агент має файл із тією самою моделлю', () => { for (const a of AGENTS) { const s = fs.readFileSync(`.claude/agents/${a.id}.md`, 'utf8'); expect(s).toContain(`name: ${a.id}`); expect(s).toContain(`model: ${a.model}`); expect(s).toContain(`facts ${a.facts} `) } });

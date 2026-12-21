@@ -1,7 +1,8 @@
 // Хто потрібен для завдання зі шафою. Рішення приймають правила, а не ШІ: так дешевше й завжди однаково.
-export type AgentId = 'zamirnyk' | 'konstruktor' | 'materialist' | 'prysadnyk' | 'rozkriinyk' | 'zbyralnyk' | 'koshtorysnyk' | 'vizualizator' | 'kontroler';
+export type AgentId = 'pomichnyk' | 'zamirnyk' | 'konstruktor' | 'materialist' | 'prysadnyk' | 'rozkriinyk' | 'zbyralnyk' | 'koshtorysnyk' | 'vizualizator' | 'kontroler';
 export interface AgentInfo { id: AgentId; name: string; task: string; model: 'haiku' | 'sonnet'; edits: boolean; facts: string }
 export const AGENTS: AgentInfo[] = [
+  { id: 'pomichnyk', name: 'Помічник', task: 'одна швидка заміна: сам вибирає й міняє', model: 'haiku', edits: true, facts: 'shvydko' },
   { id: 'zamirnyk', name: 'Замірник', task: 'фото й ескізи → розміри ніші, розетки', model: 'sonnet', edits: true, facts: 'zamiry' },
   { id: 'konstruktor', name: 'Конструктор', task: 'секції, полиці, шухляди, двері', model: 'sonnet', edits: true, facts: 'konstruktsiia' },
   { id: 'materialist', name: 'Матеріаліст', task: 'плити, завіси, ручки, наповнення, ціни ВіЯру', model: 'sonnet', edits: true, facts: 'materialy' },
@@ -46,6 +47,8 @@ export function route(text: string, o: { photos?: boolean; understood?: boolean 
   if (/^перевір/.test(s)) for (const id of [...hit.keys()]) if (id !== 'kontroler') hit.delete(id);
   const ask = /^(як|який|яка|яке|які|чому|скільки|навіщо|поясни|що|чи)(\s|$)/.test(s) && !/зміни|замін|дода|прибер|зроби|підбер/.test(s);
   if (!hit.size) hit.set('konstruktor', 'завдання без ключових слів');
+  // одна коротка дія — помічник робить сам; нову помилку рушій не запише, тож контролер зайвий
+  if (!ask && !full && !o.photos && s.length < 90 && /^(заміни|зміни|постав|прибери|додай|зроби|візьми|поміняй)/.test(s) && !/щоб|варіант|порад|здешев|дешевше$|усе|всю|перетина|виправ/.test(s) && [...hit.keys()].every(id => id === 'konstruktor' || id === 'materialist')) return { mode: 'agents', steps: [{ agent: 'pomichnyk', model: agent('pomichnyk').model, why: 'одна коротка дія' }], note: '' };
   if (!ask && [...hit.keys()].some(id => agent(id).edits)) hit.set('kontroler', hit.get('kontroler') || 'були зміни');
   const steps = AGENTS.filter(a => hit.has(a.id)).map(a => ({ agent: a.id, model: a.model, why: hit.get(a.id)! }));
   return { mode: 'agents', steps, note: steps.length > 4 ? 'Завдання широке: спершу погодьте з власником, що робити зараз.' : '' };

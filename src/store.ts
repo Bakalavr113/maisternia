@@ -16,4 +16,5 @@ export const useDb = () => useSyncExternalStore(f => { subs.add(f); return () =>
 const put = (i: Item) => setDb(d => ({ ...d, items: d.items.map(x => x.id === i.id ? i : x) }));
 export function edit(i: Item, text: string) { const cur = db.items.find(x => x.id === i.id)!; if (snap(cur) === snap(i)) { if (cur !== i) put({ ...i, history: cur.history, pos: cur.pos, rev: cur.rev }); return } const rev = cur.rev + 1, h = [...cur.history.slice(0, cur.pos + 1), { rev, text, at: now(), snap: snap(i) }].slice(-60); put({ ...i, rev, history: h, pos: h.length - 1 }) }
 export function go(i: Item, pos: number) { const h = i.history[pos]; if (h) put({ ...i, ...JSON.parse(h.snap), rev: i.rev + 1, pos }) }
+export const current = (id: string) => db.items.find(x => x.id === id);
 export const quiet = (i: Item) => put(i);

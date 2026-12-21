@@ -6,3 +6,5 @@ dist-cli
 *.vyrib.json
 vydacha
 __pycache__
+.env.local
+.env
