@@ -140,4 +140,8 @@ function ledPreset(c,m){
     else if(L.preset==='shelves'){zs.push(g({at:`С${k}:top`}));m.sec[k-1].shelves.forEach((_,i)=>zs.push(g({at:`С${k}:shelf${i+1}`})))}
     else m.errs.push(`led.preset «${L.preset}»: доступні partitions, tops, rails, shelves.`)}
   return Object.assign({},L,{zones:[...zs,...(L.zones||[])]})}
-module.exports={PULLS,LIFTS,liftFor,GL,glassShelf,glassKg,windowOk,cutsOf,measureOf,weights,risks,questions,ledPreset,KG};
+// Норми полиці. Навантаження 0,65 кг/дм² і штанга 4 кг/дм — EN 14749:2016+A1:2022, табл. 1. Прогин вільної полиці до 5 мм на 1 м — ДСТУ ГОСТ 16371:2016.
+// Модуль пружності 1600 Н/мм² — мінімум EN 312 P2 для плит 13–20 мм (той самий у листах Swiss Krono, Egger, Kastamonu).
+const NORM={shelfKgM2:65,railKgM:40,E:1600,sagPerM:5};
+function shelfNorm(g,c){const S=g.S,b=g.SD,kgM=+(c&&c.shelfLoadKgM)||NORM.shelfKgM2*b/1000,q=kgM*9.81/1000,I=b*18**3/12,sag=5*q*S**4/(384*(+(c&&c.shelfE)||NORM.E)*I);return{kgM,kg:kgM*S/1000,sag,limit:S/1000*NORM.sagPerM,ok:sag<=S/1000*NORM.sagPerM,railKg:NORM.railKgM*S/1000}}
+module.exports={NORM,shelfNorm,PULLS,LIFTS,liftFor,GL,glassShelf,glassKg,windowOk,cutsOf,measureOf,weights,risks,questions,ledPreset,KG};

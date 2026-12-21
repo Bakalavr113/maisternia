@@ -19,7 +19,7 @@ export interface Measure { walls: WallPoint[]; heights: (number | null)[]; depth
 export interface Photo { id: string; name: string; data: string }
 export interface Item {
   id: string; type: string; code: string; name: string; config: Config; body: string; front: string; handle: { itemId: string | null; type: string; cc: number };
-  extras: Extra[]; drillBy: 'viyar' | 'self'; articlesOk: boolean; label: { w: number; h: number }; measure: Measure; photos: Photo[];
+  pushId?: string; slideId?: string; extras: Extra[]; drillBy: 'viyar' | 'self'; articlesOk: boolean; label: { w: number; h: number }; measure: Measure; photos: Photo[];
   rev: number; printed: Record<string, number>; history: { rev: number; text: string; at: string; snap: string }[]; pos: number
 }
 export interface Db { clients: Client[]; orders: Order[]; items: Item[]; catalog: CatalogItem[]; nextNo: number }

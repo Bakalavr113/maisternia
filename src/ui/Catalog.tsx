@@ -1,5 +1,5 @@
 import { useState } from 'react'; import type { CatalogItem } from '../domain/types'; import { uid } from '../domain/types'; import { COVERAGE, importCsv } from '../domain/catalog'; import { setDb, useDb } from '../store'; import { mm, Num, Txt } from './bits';
-const KN: [CatalogItem['kind'], string][] = [['board', 'Плити'], ['fill', 'Наповнення'], ['handle', 'Ручки'], ['push', 'TIP-ON'], ['hinge', 'Завіси'], ['slide', 'Напрямні'], ['other', 'Інше']];
+const KN: [CatalogItem['kind'], string][] = [['board', 'Плити'], ['fill', 'Наповнення'], ['handle', 'Ручки'], ['push', 'TIP-ON'], ['hinge', 'Завіси'], ['slide', 'Напрямні'], ['other', 'Дрібна фурнітура']];
 export function Catalog({ kind, pick, picked, only18 }: { kind?: CatalogItem['kind']; pick?: (c: CatalogItem) => void; picked?: string | null; only18?: boolean }) {
   const db = useDb(), [k, sk] = useState<CatalogItem['kind']>(kind || 'board'), [q, sq] = useState(''), [b, sb] = useState(''), [ed, sed] = useState<CatalogItem | null>(null), [imp, si] = useState(false), [txt, st] = useState(''), [msg, sm] = useState('');
   const K = kind || k, A = db.catalog.filter(c => c.kind === K), L = A.filter(c => (!b || c.brand === b) && (!q || (c.name + c.code + c.brand).toLowerCase().includes(q.toLowerCase()))), cov = COVERAGE.find(c => c.kind === K), brands = [...new Set(A.map(c => c.brand))];

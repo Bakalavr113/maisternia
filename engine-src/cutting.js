@@ -1,8 +1,8 @@
 // Порізка: загальний список деталей для будь-якого сервісу + окремий розділ для Віяра (CSV ViyarPro).
 'use strict';
 const SUPPLIERS={
-  viyar:{name:'Віяр',sheet:[2800,2070],trim:10,kerf:4,kerfVerified:false,csv:'viyar',drill:{minL:200,minW:70,maxL:3000,maxW:850},
-    note:'Пропил 4 мм — припущення; уточнити в сервісі. Порядок колонок кромки в CSV (верх;низ;ліво;право) перевірити на пробному імпорті.'},
+  viyar:{name:'Віяр',sheet:[2800,2070],trim:10,kerf:5.5,kerfVerified:true,csv:'viyar',drill:{minL:200,minW:70,maxL:3000,maxW:850},
+    note:'Пилка 5,5 мм, обпил 10 мм, фуга 0,5 мм на сторону з крайкою (vp.viyar.ua, виробничі обмеження). Порядок колонок кромки в CSV (верх;низ;ліво;право) перевірити на пробному імпорті.'},
   butor_plyt:{name:'Бутор Плит',sheet:null,trim:null,kerf:null,csv:null,drill:null,note:'Формат листа, обріз, пропил і формат файлу уточнити в сервісі.'},
   generic:{name:'Інший сервіс',sheet:null,trim:null,kerf:null,csv:null,drill:null,note:'Задайте supplier_profile: sheet, trim, kerf.'}
 };
