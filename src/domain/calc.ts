@@ -30,7 +30,7 @@ export function specOf(it: Item, cat: CatalogItem[]) {
   c.conPrices = clean({ 'Шуруп 4×16': pr('o-screw16'), 'Шуруп 4×30': pr('o-screw30') }); c.doorKgM2 = 12.6;
   const used = [it.body, it.front, it.handle.itemId, pushOf(it), slideOf(it), ...['rail', 'holder', 'conf', 'cap', 'pin', 'leg', 'screw16', 'screw30'].map(x => 'o-' + x)].map(id => cat.find(x => x.id === id)).filter((x): x is CatalogItem => !!x?.url);
   const so = it.measure.sockets.filter(s => s.w > 0); if (so.length) c.obstacles = so.map(s => ({ ...s }));
-  return { name: it.name, config: c, status: 'draft', assemble_upright: !!c.upright, prices_checked: used.map(x => x.checked).sort()[0], price_sources: [...new Set(used.map(x => x.url))], materials: { corpus: B && { brand: B.brand, code: B.code, name: B.name, url: B.url }, fronts: F && { brand: F.brand, code: F.code, name: F.name, url: F.url } } };
+  return { name: it.name, config: c, status: 'draft', assemble_upright: !!c.upright, prices_checked: used.map(x => x.checked).sort()[0], price_sources: [...new Set(used.map(x => x.url))], materials: { corpus: B && { brand: B.brand, code: B.code, name: B.name, url: B.url, grain: !!B.grain }, fronts: F && { brand: F.brand, code: F.code, name: F.name, url: F.url, grain: !!F.grain } } };
 }
 export const norm = (r: any) => XT.shelfNorm(r.geometry, r.config) as { kgM: number; kg: number; sag: number; limit: number; ok: boolean; railKg: number };
 export function innerWidth(r: any): number { return r.geometry.S }

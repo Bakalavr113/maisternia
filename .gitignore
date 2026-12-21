@@ -2,3 +2,7 @@ node_modules
 dist
 .test-out
 .DS_Store
+dist-cli
+*.vyrib.json
+vydacha
+__pycache__
