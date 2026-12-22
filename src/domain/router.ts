@@ -1,6 +1,6 @@
 // Хто потрібен для завдання зі шафою. Рішення приймають правила, а не ШІ: так дешевше й завжди однаково.
 export type AgentId = 'pomichnyk' | 'skhemnyk' | 'zamirnyk' | 'konstruktor' | 'materialist' | 'prysadnyk' | 'rozkriinyk' | 'zbyralnyk' | 'koshtorysnyk' | 'vizualizator' | 'kontroler';
-export interface AgentInfo { id: AgentId; name: string; task: string; model: 'haiku' | 'sonnet'; edits: boolean; facts: string }
+export interface AgentInfo { id: AgentId; name: string; task: string; model: 'haiku' | 'sonnet' | 'opus'; edits: boolean; facts: string }
 export const AGENTS: AgentInfo[] = [
   { id: 'pomichnyk', name: 'Помічник', task: 'одна швидка заміна: сам вибирає й міняє', model: 'haiku', edits: true, facts: 'shvydko' },
   { id: 'zamirnyk', name: 'Замірник', task: 'фото й ескізи → розміри ніші, розетки', model: 'sonnet', edits: true, facts: 'zamiry' },
@@ -12,7 +12,7 @@ export const AGENTS: AgentInfo[] = [
   { id: 'koshtorysnyk', name: 'Кошторисник', task: 'ціна, маржа, пропозиція клієнту', model: 'haiku', edits: false, facts: 'tsina' },
   { id: 'vizualizator', name: 'Візуалізатор', task: 'опис для рендера, інтер’єр, відео', model: 'haiku', edits: false, facts: 'vyhliad' },
   { id: 'skhemnyk', name: 'Схемник', task: 'читає схему виробника → картка монтажу', model: 'sonnet', edits: false, facts: 'montazh' },
-  { id: 'kontroler', name: 'Контролер', task: 'незалежна перевірка перед видачею', model: 'sonnet', edits: false, facts: 'perevirka' },
+  { id: 'kontroler', name: 'Контролер', task: 'незалежна перевірка перед видачею', model: 'opus', edits: false, facts: 'perevirka' },
 ];
 export const agent = (id: AgentId) => AGENTS.find(a => a.id === id)!;
 const RULES: [AgentId, RegExp][] = [

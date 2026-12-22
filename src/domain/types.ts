@@ -1,7 +1,7 @@
 export type Status = 'lead' | 'measure' | 'design' | 'offer' | 'agreed' | 'production' | 'assembly' | 'done' | 'lost';
 export const STATUSES: [Status, string][] = [['lead', 'Заявка'], ['measure', 'Замір'], ['design', 'Проєкт'], ['offer', 'Пропозиція'], ['agreed', 'Погоджено'], ['production', 'Виробництво'], ['assembly', 'Збирання'], ['done', 'Здано'], ['lost', 'Відмова']];
 export interface Client { id: string; name: string; phone: string; address: string; source: string; note: string }
-export interface Order { id: string; no: number; clientId: string; title: string; status: Status; created: string; due: string; note: string; itemIds: string[]; /** умови пропозиції: заповнює майстер, порожнє не друкується */ offer?: { firm: string; days: string; prepay: string; until: string; note: string }; log: { at: string; text: string }[] }
+export interface Order { id: string; no: number; clientId: string; title: string; status: Status; created: string; due: string; note: string; itemIds: string[]; /** умови пропозиції: заповнює майстер, порожнє не друкується */ offer?: { firm: string; days: string; prepay: string; until: string; note: string }; /** договір: фіксується при «Погоджено», далі не змінюється */ deal?: Deal; log: { at: string; text: string }[] }
 export interface CustomSection { shelves: { h: number; fixed: boolean }[]; rails: number[]; drawers: { z: number; n: number } | null }
 export interface Led { preset: string; voltage: number; switch?: string }
 export interface Sliding { system: string; n?: number; fill?: string[]; front?: string; kitPrice?: number }
@@ -27,5 +27,17 @@ export interface Item {
 }
 /** Залишок плити на складі майстерні. */
 export interface Rem { id: string; board: string; L: number; W: number; qty: number; from: string; date: string }
-export interface Db { stock?: Rem[];  clients: Client[]; orders: Order[]; items: Item[]; catalog: CatalogItem[]; nextNo: number }
+/** Сума договору на дату погодження, грн. asm — частина за збирання, cost — собівартість. */
+export interface Deal { sum: number; asm: number; cost: number; at: string }
+export type PayWay = 'cash' | 'card' | 'account';
+export const PAY_WAYS: [PayWay, string][] = [['cash', 'Готівка'], ['card', 'Картка'], ['account', 'Рахунок ФОП']];
+/** Оплата клієнта. at — YYYY-MM-DD; sum завжди > 0, back — повернення клієнту. */
+export interface Payment { id: string; orderId: string; at: string; sum: number; way: PayWay; note: string; back?: boolean }
+export type ExpenseKind = 'viyar' | 'hardware' | 'delivery' | 'rent' | 'tools' | 'salary' | 'tax' | 'other';
+export const EXPENSE_KINDS: [ExpenseKind, string][] = [['viyar', 'Матеріали ВіЯр'], ['hardware', 'Фурнітура'], ['delivery', 'Доставка'], ['rent', 'Оренда'], ['tools', 'Інструмент'], ['salary', 'Зарплата'], ['tax', 'Податки'], ['other', 'Інше']];
+/** Витрата майстерні; orderId — якщо на конкретне замовлення. ref — номер рахунку чи посилання. */
+export interface Expense { id: string; at: string; sum: number; kind: ExpenseKind; orderId?: string; ref: string; note: string }
+/** taxRate — відсоток від доходу, вводить власник; null — податок не рахуємо. */
+export interface MoneySettings { taxRate: number | null }
+export interface Db { stock?: Rem[]; payments?: Payment[]; expenses?: Expense[]; money?: MoneySettings; clients: Client[]; orders: Order[]; items: Item[]; catalog: CatalogItem[]; nextNo: number }
 export const uid = () => Math.random().toString(36).slice(2, 9);
