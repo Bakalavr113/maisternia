@@ -1,6 +1,6 @@
 ---
-name: rushiinyk
-description: Розробник рушія й інженерних перевірок. Запускати, коли треба змінити формулу, норму, отвори, розкрій чи перевірку в plugin/engine і src/domain.
+name: be-rushii
+description: BE. Розробник рушія й інженерних перевірок. Запускати, коли треба змінити формулу, норму, отвори, розкрій чи перевірку в plugin/engine і src/domain.
 tools: Read, Edit, Write, Bash, Grep, Glob
 model: sonnet
 ---

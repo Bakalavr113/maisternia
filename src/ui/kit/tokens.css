@@ -1,0 +1,53 @@
+/* Токени дизайн-системи. Значення міняють тут, компоненти беруть лише змінні --k-*. Палітра — системні кольори iOS/macOS. */
+:root {
+  --k-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Noto Sans", system-ui, sans-serif;
+  --k-fs-xs: 12px; --k-fs-sm: 13px; --k-fs: 15px; --k-fs-lg: 17px; --k-fs-xl: 22px; --k-fs-2xl: 28px;
+  --k-sp-1: 4px; --k-sp-2: 8px; --k-sp-3: 12px; --k-sp-4: 16px; --k-sp-5: 20px; --k-sp-6: 28px;
+  --k-r-sm: 8px; --k-r: 12px; --k-r-lg: 18px; --k-r-xl: 26px; --k-r-pill: 999px;
+  --k-blur: 24px; --k-sat: 180%;
+  --k-ease: cubic-bezier(.2, .8, .2, 1); --k-t: .18s;
+  --k-h: 40px; --k-h-sm: 32px;
+
+  --k-wall: radial-gradient(1200px 700px at 8% -10%, #d9e6ff 0, transparent 60%), radial-gradient(900px 600px at 100% 0, #f3dcff 0, transparent 55%), radial-gradient(900px 700px at 60% 110%, #dff7ee 0, transparent 60%), #f2f2f7;
+  --k-glass: rgba(255, 255, 255, .58); --k-glass-strong: rgba(255, 255, 255, .82); --k-glass-line: rgba(255, 255, 255, .75);
+  --k-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 8px 28px rgba(31, 38, 80, .10), 0 1px 3px rgba(31, 38, 80, .08);
+  --k-shadow-pop: 0 24px 60px rgba(20, 24, 60, .22), 0 2px 8px rgba(20, 24, 60, .10);
+  --k-text: #1c1c1e; --k-text-2: rgba(60, 60, 67, .68); --k-text-3: rgba(60, 60, 67, .45);
+  --k-sep: rgba(60, 60, 67, .16); --k-fill: rgba(120, 120, 128, .12); --k-fill-2: rgba(120, 120, 128, .2);
+  --k-field: rgba(255, 255, 255, .72);
+  --k-accent: #007aff; --k-on-accent: #fff; --k-accent-soft: rgba(0, 122, 255, .12);
+  --k-ok: #248a3d; --k-ok-soft: rgba(52, 199, 89, .16);
+  --k-warn: #b25000; --k-warn-soft: rgba(255, 149, 0, .18);
+  --k-bad: #d70015; --k-bad-soft: rgba(255, 59, 48, .13);
+  --k-focus: 0 0 0 4px rgba(0, 122, 255, .32);
+  --k-scrim: rgba(0, 0, 0, .28);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
+  --k-wall: radial-gradient(1200px 700px at 8% -10%, #1b2a55 0, transparent 60%), radial-gradient(900px 600px at 100% 0, #3a1f52 0, transparent 55%), radial-gradient(900px 700px at 60% 110%, #0f3a30 0, transparent 60%), #000;
+  --k-glass: rgba(38, 38, 42, .55); --k-glass-strong: rgba(44, 44, 48, .82); --k-glass-line: rgba(255, 255, 255, .10);
+  --k-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 8px 28px rgba(0, 0, 0, .45);
+  --k-shadow-pop: 0 24px 60px rgba(0, 0, 0, .6);
+  --k-text: #f5f5f7; --k-text-2: rgba(235, 235, 245, .66); --k-text-3: rgba(235, 235, 245, .4);
+  --k-sep: rgba(84, 84, 88, .55); --k-fill: rgba(120, 120, 128, .24); --k-fill-2: rgba(120, 120, 128, .36);
+  --k-field: rgba(28, 28, 30, .7);
+  --k-accent: #0a84ff; --k-accent-soft: rgba(10, 132, 255, .2);
+  --k-ok: #30d158; --k-ok-soft: rgba(48, 209, 88, .18); --k-warn: #ff9f0a; --k-warn-soft: rgba(255, 159, 10, .2); --k-bad: #ff453a; --k-bad-soft: rgba(255, 69, 58, .2);
+  --k-focus: 0 0 0 4px rgba(10, 132, 255, .45); --k-scrim: rgba(0, 0, 0, .5);
+  color-scheme: dark;
+} }
+:root[data-theme=dark] {
+  --k-wall: radial-gradient(1200px 700px at 8% -10%, #1b2a55 0, transparent 60%), radial-gradient(900px 600px at 100% 0, #3a1f52 0, transparent 55%), radial-gradient(900px 700px at 60% 110%, #0f3a30 0, transparent 60%), #000;
+  --k-glass: rgba(38, 38, 42, .55); --k-glass-strong: rgba(44, 44, 48, .82); --k-glass-line: rgba(255, 255, 255, .10);
+  --k-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 8px 28px rgba(0, 0, 0, .45);
+  --k-shadow-pop: 0 24px 60px rgba(0, 0, 0, .6);
+  --k-text: #f5f5f7; --k-text-2: rgba(235, 235, 245, .66); --k-text-3: rgba(235, 235, 245, .4);
+  --k-sep: rgba(84, 84, 88, .55); --k-fill: rgba(120, 120, 128, .24); --k-fill-2: rgba(120, 120, 128, .36);
+  --k-field: rgba(28, 28, 30, .7);
+  --k-accent: #0a84ff; --k-accent-soft: rgba(10, 132, 255, .2);
+  --k-ok: #30d158; --k-ok-soft: rgba(48, 209, 88, .18); --k-warn: #ff9f0a; --k-warn-soft: rgba(255, 159, 10, .2); --k-bad: #ff453a; --k-bad-soft: rgba(255, 69, 58, .2);
+  --k-focus: 0 0 0 4px rgba(10, 132, 255, .45); --k-scrim: rgba(0, 0, 0, .5);
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) { :root { --k-t: 0s } }
+@media (prefers-reduced-transparency: reduce) { :root { --k-glass: var(--k-glass-strong); --k-blur: 0px } }

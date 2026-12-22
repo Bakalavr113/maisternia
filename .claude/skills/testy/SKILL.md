@@ -6,10 +6,10 @@ description: Які тести є в «Майстерні» й коли який
 
 | Команда | Що | Коли |
 |---|---|---|
-| `npm test` | vitest: домен, опції, асистент, каталог, монтаж | після кожної зміни в `src/domain` або рушії |
+| `npm test` | vitest: домен, опції, асистент, каталог, монтаж, правила полів (`form.test.ts`) | після кожної зміни в `src/domain` або рушії |
 | `npm run test:validator` | 150 випадкових шаф і всі опції через `validate.py` | змінено рушій, `calc.ts` або опції |
-| `npm run test:hooks` | хуки плагіна (pytest) | змінено `plugin/hooks` |
-| `npm run test:e2e` | Playwright на `dist/index.html`: вкладки, перетягування, варіанти, ручки, гайд А4, телефон | змінено екрани |
+| `npm run test:hooks` | хуки плагіна (pytest; локально з `.venv`: `source .venv/bin/activate`) | змінено `plugin/hooks` |
+| `npm run test:e2e` | Playwright на `dist/index.html`: вкладки, перетягування, варіанти, ручки, гайд А4, телефон; вітрина `#kit` — форма, межі числа, тема, вікно | змінено екрани або kit |
 | `npm run check` | усе, крім validator | перед злиттям |
 
 - Локально без завантаженого Chromium: `PW_CHROME=/usr/bin/google-chrome npm run test:e2e`.
