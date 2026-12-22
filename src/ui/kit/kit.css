@@ -13,7 +13,7 @@
 .k-sheet-main.k-card { padding: var(--k-sp-5) var(--k-sp-6) } .k-card > header { display: flex; align-items: center; gap: var(--k-sp-3); margin-bottom: var(--k-sp-3) } .k-card > header h3 { margin: 0; flex: 1 }
 
 /* Розкладка */
-.k-row { display: flex; gap: var(--k-sp-2); align-items: center; flex-wrap: wrap } .k-row.nw { flex-wrap: nowrap }
+.k-row { display: flex; gap: var(--k-sp-2); align-items: center; flex-wrap: wrap } .k-row.nw { flex-wrap: nowrap } .k-row.k-sp { margin: var(--k-sp-2) 0 var(--k-sp-4) } .k-end { align-self: end; margin-bottom: var(--k-sp-4) }
 .k-stack { display: flex; flex-direction: column; gap: var(--k-sp-3) }
 .k-grid { display: grid; gap: var(--k-sp-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)) }
 .k-stats { display: grid; gap: var(--k-sp-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)) }
@@ -78,6 +78,22 @@
 .k-menu { position: relative } .k-hero .k-menu .k-icon { width: var(--k-h); height: var(--k-h) }
 .k-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; min-width: 220px; padding: 6px; border-radius: var(--k-r); box-shadow: var(--k-shadow-pop); display: flex; flex-direction: column; animation: k-up .18s var(--k-ease); color: var(--k-text) }
 .k-pop [role=menuitem] { text-align: left; border: 0; background: none; color: inherit; padding: 10px 12px; border-radius: 8px; font: 500 var(--k-fs) var(--k-font); cursor: pointer } .k-pop [role=menuitem]:hover, .k-pop [role=menuitem]:focus { outline: 0; background: var(--k-accent-soft) } .k-pop [role=menuitem].t-bad { color: var(--k-bad) }
+
+/* Файл, плитки, розгортні картки, вкладки-посилання */
+.k-file { position: relative; overflow: hidden } .k-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer }
+.k-range b { font-weight: 600; color: var(--k-text); min-width: 3ch }
+.k-tile { display: flex; align-items: center; gap: var(--k-sp-3); width: 100%; padding: var(--k-sp-2) var(--k-sp-3); border: 1px solid var(--k-sep); border-radius: var(--k-r); background: var(--k-surface); color: var(--k-text); text-align: left; font: var(--k-fs) var(--k-font); cursor: pointer; margin: 0 0 var(--k-sp-2); transition: border-color var(--k-t), box-shadow var(--k-t) }
+.k-tile:hover:not(:disabled) { border-color: var(--k-accent) } .k-tile.on { border-color: var(--k-accent); box-shadow: 0 0 0 1px var(--k-accent) } .k-tile:disabled { opacity: .45; cursor: default } .k-tile:focus-visible { outline: 0; box-shadow: var(--k-focus) }
+.k-tile > i { flex: none; width: 44px; height: 44px; border-radius: var(--k-r-sm); border: 1px solid var(--k-sep); background-size: cover; background-position: center }
+.k-tile > span { min-width: 0; display: flex; flex-direction: column; gap: 2px } .k-tile small { color: var(--k-text-2); font-size: var(--k-fs-xs) }
+.k-sheet-main.k-card.on { box-shadow: 0 0 0 2px var(--k-accent), var(--k-shadow) }
+.k-disc > summary { cursor: pointer; font-weight: 600; font-size: var(--k-fs-lg); list-style: none; display: flex; align-items: center; gap: var(--k-sp-2) } .k-disc > summary::-webkit-details-marker { display: none }
+.k-disc > summary::before { content: ""; width: 7px; height: 7px; border: solid var(--k-text-2); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform var(--k-t) var(--k-ease); margin-right: 4px } .k-disc[open] > summary::before { transform: rotate(45deg) }
+.k-disc > summary em { font-style: normal; font-weight: 400; font-size: var(--k-fs-sm); color: var(--k-text-2) } .k-disc-body { margin-top: var(--k-sp-3) }
+.k-tabs a { padding: 10px 12px; font-weight: 600; color: var(--k-text-2); border-bottom: 2.5px solid transparent; text-decoration: none; white-space: nowrap } .k-tabs a[aria-current=page] { color: var(--k-accent); border-color: var(--k-accent) } .k-tabs a:hover { color: var(--k-text) }
+.k-table .k-field { margin: 0; min-width: 90px } .k-table tr.on td { background: var(--k-row-on) } .k-table tr.sum td { font-weight: 700; border-top: 2px solid var(--k-text) } .k-table td small { display: block; color: var(--k-text-2) }
+
+.k-chat-form { display: flex; gap: var(--k-sp-2); align-items: flex-end } .k-chat-form .k-field { flex: 1; margin: 0 } .k-chat-form .k-btn { min-height: var(--k-h) }
 
 /* Значки, показники, порожньо */
 .k-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: var(--k-r-pill); font-size: var(--k-fs-xs); font-weight: 600; background: var(--k-fill); color: var(--k-text-2); white-space: nowrap }

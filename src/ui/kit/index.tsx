@@ -14,11 +14,18 @@ export function Button({ variant = 'secondary', size = 'md', loading, icon, wide
   return <button type={type} className={cx('k-btn', variant, size === 'sm' && 'sm', wide && 'wide', className)} disabled={disabled || loading} aria-busy={loading || undefined} {...p}>{loading ? <i className="k-spin" aria-hidden="true" /> : icon}{children}</button>;
 }
 /** Кнопка-значок: підпис обовʼязковий, його читає екранний диктор і показує підказка. */
+/** Посилання, що виглядає як кнопка: перехід, завантаження файлу (download). */
+export const LinkButton = ({ variant = 'secondary', size = 'md', icon, className, children, ...p }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: BtnP['variant']; size?: 'md' | 'sm'; icon?: ReactNode }) =>
+  <a className={cx('k-btn', variant, size === 'sm' && 'sm', className)} {...p}>{icon}{children}</a>;
+/** Кнопка вибору файлу: «Завантажити CSV», «Додати фото». */
+export function FileButton({ children, accept, multiple, onFiles, variant = 'secondary', size = 'md', className }: { children: ReactNode; accept?: string; multiple?: boolean; onFiles: (f: File[]) => void; variant?: BtnP['variant']; size?: 'md' | 'sm'; className?: string }) {
+  return <label className={cx('k-btn k-file', variant, size === 'sm' && 'sm', className)}>{children}<input type="file" accept={accept} multiple={multiple} onChange={e => { const f = [...(e.target.files || [])]; e.target.value = ''; if (f.length) onFiles(f) }} /></label>;
+}
 export const IconButton = ({ label, size, line, tone, className, children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; size?: 'sm'; line?: boolean; tone?: 'bad' }) =>
   <button type="button" className={cx('k-icon', size, line && 'line', tone && 't-' + tone, className)} aria-label={label} title={label} {...p}>{children}</button>;
 
 /* ── Поле: підпис, підказка, помилка ───────────────── */
-type FieldP = { label: string; hint?: string; error?: string | null; required?: boolean; className?: string };
+type FieldP = { label: string; hint?: string; error?: string | null; required?: boolean; className?: string; /** підпис для диктора, коли видимого немає (клітинка таблиці) */ 'aria-label'?: string };
 function useField({ hint, error }: FieldP) { const id = useId(); return { id, desc: error ? id + 'e' : hint ? id + 'h' : undefined, invalid: !!error } }
 function Field({ label, hint, error, required, className, id, unit, children }: FieldP & { id: string; unit?: string; children: ReactNode }) {
   return <div className={cx('k-field', error && 't-bad', className)}>
@@ -28,7 +35,7 @@ function Field({ label, hint, error, required, className, id, unit, children }: 
   </div>;
 }
 
-type TextP = FieldP & { value: string; onChange: (v: string) => void; onBlur?: () => void; type?: 'text' | 'tel' | 'email' | 'search' | 'url'; placeholder?: string; autoComplete?: string; disabled?: boolean; area?: boolean; name?: string };
+type TextP = FieldP & { value: string; onChange: (v: string) => void; onBlur?: () => void; type?: 'text' | 'tel' | 'email' | 'search' | 'url' | 'date' | 'color'; placeholder?: string; autoComplete?: string; disabled?: boolean; area?: boolean; name?: string };
 export function TextField(p: TextP) {
   const f = useField(p), a = { id: f.id, name: p.name, value: p.value, placeholder: p.placeholder, disabled: p.disabled, required: p.required, 'aria-invalid': f.invalid || undefined, 'aria-describedby': f.desc, onBlur: p.onBlur };
   return <Field {...p} id={f.id}>{p.area ? <textarea {...a} onChange={e => p.onChange(e.target.value)} /> : <input {...a} type={p.type || 'text'} autoComplete={p.autoComplete} inputMode={p.type === 'tel' ? 'tel' : undefined} onChange={e => p.onChange(e.target.value)} />}</Field>;
@@ -43,13 +50,17 @@ export function NumberField({ value, onCommit, unit = 'мм', min = null, max = 
   const [t, st] = useState(show(value)), [own, so] = useState<string | null>(null), f = useField({ ...p, error: own || p.error });
   useEffect(() => { st(show(value)); so(null) }, [value]);
   const commit = () => { const v = parseNum(t), e = firstError(v, [range(min, max, unit)]); so(e); if (!e && v !== (value ?? null)) onCommit(v) };
-  return <Field {...p} error={own || p.error} id={f.id} unit={unit}><input id={f.id} inputMode="decimal" value={t} placeholder={placeholder} disabled={disabled} aria-invalid={f.invalid || undefined} aria-describedby={f.desc} onChange={e => { st(e.target.value); if (own) so(null) }} onBlur={commit} onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} /></Field>;
+  return <Field {...p} error={own || p.error} id={f.id} unit={unit}><input id={f.id} aria-label={p['aria-label']} inputMode="decimal" value={t} placeholder={placeholder} disabled={disabled} aria-invalid={f.invalid || undefined} aria-describedby={f.desc} onChange={e => { st(e.target.value); if (own) so(null) }} onBlur={commit} onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} /></Field>;
 }
 
 export function Select<T extends string>({ value, options, onChange, disabled, ...p }: FieldP & { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; disabled?: boolean }) {
   const f = useField(p);
   return <Field {...p} id={f.id}><select id={f.id} value={value} disabled={disabled} aria-invalid={f.invalid || undefined} aria-describedby={f.desc} onChange={e => onChange(e.target.value as T)}>{options.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Field>;
 }
+
+/** Повзунок з підписом і значенням: «Рознести», «Розріз», прозорість. */
+export const Slider = ({ label, value, min, max, step = 1, onChange, show }: { label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void; show?: string }) =>
+  <label className="k-range">{label}<input type="range" min={min} max={max} step={step} value={value} onChange={e => onChange(+e.target.value)} />{show && <b>{show}</b>}</label>;
 
 /* ── Перемикачі ─────────────────────────────────────── */
 export const Switch = ({ label, hint, checked, onChange, disabled }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) =>
@@ -62,6 +73,9 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
   const key = (e: React.KeyboardEvent, i: number) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const n = options[(i + d + options.length) % options.length]; onChange(n[0]); ((e.currentTarget.parentElement!.children[(i + d + options.length) % options.length]) as HTMLElement).focus() };
   return <div className="k-seg" role="radiogroup" aria-label={label}>{options.map(([k, n], i) => <button key={k} type="button" role="radio" aria-checked={k === value} tabIndex={k === value ? 0 : -1} onKeyDown={e => key(e, i)} onClick={() => onChange(k)}>{n}</button>)}</div>;
 }
+/** Вкладки-посилання: коли вкладка — окрема адреса (#order/1/rozkrii). */
+export const TabLinks = ({ label, value, tabs }: { label: string; value: string; tabs: readonly (readonly [string, string, string])[] }) =>
+  <nav className="k-tabs" aria-label={label}>{tabs.map(([k, n, href]) => <a key={k} href={href} aria-current={k === value ? 'page' : undefined}>{n}</a>)}</nav>;
 export function Tabs<T extends string>({ label, value, tabs, onChange }: { label: string; value: T; tabs: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
   return <div className="k-tabs" role="tablist" aria-label={label}>{tabs.map(([k, n]) => <button key={k} type="button" role="tab" aria-selected={k === value} onClick={() => onChange(k)}>{n}</button>)}</div>;
 }
@@ -88,12 +102,18 @@ export function Menu({ label, icon, items }: { label: string; icon: ReactNode; i
 /* ── Поверхні ───────────────────────────────────────── */
 export const Glass = ({ strong, className, children, as: As = 'div', ...p }: { strong?: boolean; className?: string; children: ReactNode; as?: 'div' | 'section' | 'aside' | 'nav' | 'header' | 'article' } & React.HTMLAttributes<HTMLElement>) =>
   <As className={cx('k-glass', strong && 'strong', className)} {...p}>{children}</As>;
-export const Card = ({ title, actions, children, className }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) =>
-  <section className={cx('k-sheet-main k-card', className)}>{(title || actions) && <header>{title && <h3>{title}</h3>}{actions}</header>}{children}</section>;
+export const Card = ({ title, actions, children, className, selected }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; selected?: boolean }) =>
+  <section className={cx('k-sheet-main k-card', selected && 'on', className)}>{(title || actions) && <header>{title && <h3>{title}</h3>}{actions}</header>}{children}</section>;
+/** Картка, що згортається: рідкісні налаштування, журнал. */
+export const Disclosure = ({ title, note, open, children, className }: { title: ReactNode; note?: ReactNode; open?: boolean; children: ReactNode; className?: string }) =>
+  <details className={cx('k-sheet-main k-card k-disc', className)} open={open}><summary>{title}{note && <em>{note}</em>}</summary><div className="k-disc-body">{children}</div></details>;
+/** Плитка вибору: матеріал, тип виробу, варіант. swatch — колір або картинка зліва. */
+export const Tile = ({ title, sub, swatch, img, selected, disabled, onClick, children }: { title: ReactNode; sub?: ReactNode; swatch?: string; img?: string; selected?: boolean; disabled?: boolean; onClick?: () => void; children?: ReactNode }) =>
+  <button type="button" className={cx('k-tile', selected && 'on')} aria-pressed={selected} disabled={disabled} onClick={onClick}>{(swatch || img) && <i style={img ? { backgroundImage: `url(${img})` } : { background: swatch }} aria-hidden="true" />}<span><b>{title}</b>{sub && <small>{sub}</small>}{children}</span></button>;
 export const Stat = ({ label, value, note, tone }: { label: string; value: ReactNode; note?: string; tone?: 'ok' | 'warn' | 'bad' }) =>
   <Glass className="k-stat"><span>{label}</span><b>{value}</b>{note && <small className={tone && 't-' + tone}>{note}</small>}</Glass>;
 export const Badge = ({ tone = 'info', children }: { tone?: Tone; children: ReactNode }) => <span className={cx('k-badge', tone !== 'info' && 't-' + tone)}>{children}</span>;
-export const Note = ({ tone, children }: { tone?: Tone; children: ReactNode }) => <div className={cx('k-note', tone && 't-' + tone)} role={tone === 'bad' ? 'alert' : undefined}>{children}</div>;
+export const Note = ({ tone, children, className }: { tone?: Tone; children: ReactNode; className?: string }) => <div className={cx('k-note', tone && 't-' + tone, className)} role={tone === 'bad' ? 'alert' : undefined}>{children}</div>;
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="k-empty"><b>{title}</b>{children}</div>;
 
 /* ── Каркас ─────────────────────────────────────────── */

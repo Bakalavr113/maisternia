@@ -30,10 +30,10 @@ argument-hint: "завдання"
 2. Понад 3 файли: `superpowers:writing-plans`, план у TaskCreate.
 3. Логіка в `src/domain` або `plugin/engine`: `superpowers:test-driven-development`, спершу тест, що падає.
 4. Помилка: `superpowers:systematic-debugging`, причина до виправлення.
-5. Незалежні частини: `superpowers:dispatching-parallel-agents`, субагенти з таблиці. Ті, що пишуть в один файл, по черзі.
+5. Незалежні частини: `superpowers:dispatching-parallel-agents`, субагенти з таблиці. Ті, що пишуть в один файл, по черзі. Кожен пише повний звіт у `.handoff/<гілка>/<агент>.md` і повертає до 10 рядків (навичка `peredacha`).
 6. Перед «готово»: `superpowers:verification-before-completion` і `npm run check`. Змінено рушій: ще `npm run test:validator`.
 7. Змінено екрани: `qa-vizual`. Потім `qa-recenzent` дивиться весь diff проти правил CLAUDE.md. Його зауваження виправити або чесно назвати.
-8. Злиття: навичка `reliz`. У `main` лише зі згоди власника.
+8. Злиття: навичка `reliz`. У `main` лише зі згоди власника. Після злиття — оновити `docs/handoff/STAN.md`.
 
 ## 3. Межі
 - Гілка на кожне завдання. Нічого не зливати в `main` і не публікувати без «так».

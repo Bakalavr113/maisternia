@@ -1,7 +1,7 @@
 // Вітрина дизайн-системи (#kit): кожен компонент у всіх станах і каркас сторінки, як у референсі docs/ref/crm-leads-list.png.
 // Дані тут — приклад для вигляду, не з бази.
 import { useState } from 'react';
-import { ActionBar, Avatar, Badge, Body, Button, Card, Checkbox, Chip, ChipGroup, Menu, email, Empty, Hero, IconButton, maxLen, need, Note, NumberField, phoneUA, SearchField, Segmented, Select, Sheet, Stat, Surface, Switch, Table, Tabs, TextField, ThemeSwitch, toast, Toasts, useForm, type Col } from './kit';
+import { ActionBar, Avatar, Badge, Body, Button, Card, Checkbox, Chip, ChipGroup, Disclosure, FileButton, LinkButton, Menu, Slider, TabLinks, Tile, email, Empty, Hero, IconButton, maxLen, need, Note, NumberField, phoneUA, SearchField, Segmented, Select, Sheet, Stat, Surface, Switch, Table, Tabs, TextField, ThemeSwitch, toast, Toasts, useForm, type Col } from './kit';
 
 const I = { plus: 'M10 4v12M4 10h12', edit: 'M4 14.5V16h1.5L14 7.5 12.5 6zM12.5 6L14 4.5 15.5 6 14 7.5', del: 'M5 6h10M8 6V4h4v2M6.5 6l.7 10h5.6l.7-10', msg: 'M4 5h12v8H8l-4 3z', bell: 'M6 13V9a4 4 0 0 1 8 0v4l1.5 2h-11zM8.5 17h3' } as const;
 const Ico = ({ d }: { d: string }) => <svg viewBox="0 0 20 20" aria-hidden="true" width="16" height="16"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
@@ -21,7 +21,7 @@ const COLS: Col<Row>[] = [
 ];
 
 export function KitPage() {
-  const [sheet, ss] = useState<'' | 'order' | 'shelf'>(''), [busy, sb] = useState(false), [sw, ssw] = useState(true), [ck, sck] = useState(false), [seg, sseg] = useState<'a' | 'b' | 'c'>('a'), [tab, stab] = useState<'one' | 'two'>('one'), [w, sw2] = useState<number | null>(600), [q, sq] = useState(''), [sel, ssel] = useState<string[]>([]), [lay, slay] = useState<string[]>(['f']);
+  const [sheet, ss] = useState<'' | 'order' | 'shelf'>(''), [busy, sb] = useState(false), [sw, ssw] = useState(true), [ck, sck] = useState(false), [seg, sseg] = useState<'a' | 'b' | 'c'>('a'), [tab, stab] = useState<'one' | 'two'>('one'), [w, sw2] = useState<number | null>(600), [q, sq] = useState(''), [sel, ssel] = useState<string[]>([]), [lay, slay] = useState<string[]>(['f']), [boom, sboom] = useState(0.3), [mat, smat] = useState('w');
   const f = useForm({ name: '', phone: '', mail: '', source: 'Instagram', note: '' }, { name: [need], phone: [need, phoneUA], mail: [email], note: [maxLen(300)] });
   const rows = ROWS.filter(r => !q || (r.name + r.item).toLowerCase().includes(q.toLowerCase()));
   return <div className="k-app">
@@ -63,6 +63,21 @@ export function KitPage() {
           <div className="k-row"><Badge>Чернетка</Badge><Badge tone="violet">Замір</Badge><Badge tone="accent">Проєкт</Badge><Badge tone="peach">Виробництво</Badge><Badge tone="mint">Монтаж</Badge><Badge tone="ok">Підходить</Badge><Badge tone="warn">Невідомо</Badge><Badge tone="bad">Перетин отворів</Badge></div>
           <Note tone="accent">Ціна попередня: на 22.12.2026 з каталогу ВіЯру.</Note><Note tone="warn">Немає монтажних розмірів у документі виробника — статус «невідомо».</Note><Note tone="bad">Полиця перетинає завісу на 4 мм.</Note>
         </div></Card>
+      </div>
+
+      <div className="k-grid">
+        <Card title="Вибір і дії"><div className="k-stack">
+          <Tile title="Swiss Krono 8685 SM" sub="Білий альпійський · корпус" swatch="#f4f3ef" selected={mat === 'w'} onClick={() => smat('w')} />
+          <Tile title="Egger U702 ST9" sub="Кашемір сірий · фасади" swatch="#d4c8b8" selected={mat === 'g'} onClick={() => smat('g')} />
+          <Tile title="Кухня" sub="Скоро" disabled />
+          <Slider label="Рознести" min={0} max={1} step={0.05} value={boom} onChange={sboom} show={Math.round(boom * 100) + ' %'} />
+          <div className="k-row"><LinkButton href="#kit" size="sm">Посилання-кнопка</LinkButton><FileButton size="sm" accept=".csv" onFiles={f => toast('Файл: ' + f[0].name, 'ok')}>Завантажити CSV</FileButton></div>
+        </div></Card>
+        <div className="k-stack">
+          <Card title="Вкладки-посилання"><TabLinks label="Приклад розділів" value="a" tabs={[['a', 'Вироби', '#kit'], ['b', 'Спільний розкрій', '#kit'], ['c', 'Пропозиція', '#kit']]} /><p className="k-mut">Кожна вкладка — окрема адреса.</p></Card>
+          <Disclosure title="Розгортна картка" note="рідкісні налаштування"><p>Сюди ховають те, що потрібне раз на замовлення.</p></Disclosure>
+          <Card title="Вибрана картка" selected><p className="k-mut">Позначка «вибрано» — синя рамка.</p></Card>
+        </div>
       </div>
 
       <Card title="Вікна й повідомлення"><div id="vikna" className="k-row">

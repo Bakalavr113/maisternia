@@ -62,3 +62,11 @@ test('вітрина: пігулки-перемикачі показують с�
   await open(page); const c = page.getByRole('group', { name: 'Показати' }).getByRole('button', { name: 'Каркас' });
   await expect(c).toHaveAttribute('aria-pressed', 'false'); await c.click(); await expect(c).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('вітрина: плитка вибору, повзунок і розгортна картка', async ({ page }) => {
+  await open(page); const t = page.getByRole('button', { name: /Egger U702/ });
+  await t.click(); await expect(t).toHaveAttribute('aria-pressed', 'true'); await expect(page.getByRole('button', { name: /Swiss Krono/ })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: /Кухня/ })).toBeDisabled();
+  await page.getByLabel('Рознести').fill('0.6'); await expect(page.getByText('60 %')).toBeVisible();
+  const d = page.locator('details', { hasText: 'Розгортна картка' }); await expect(d.getByText('Сюди ховають')).toBeHidden(); await d.locator('summary').click(); await expect(d.getByText('Сюди ховають')).toBeVisible();
+});
