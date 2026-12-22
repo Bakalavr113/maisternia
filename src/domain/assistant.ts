@@ -64,3 +64,11 @@ export function byLink(it: Item, res: Result, cat: CatalogItem[], c: CatalogItem
   if (c.kind === 'hinge' || c.kind === 'slide' || c.kind === 'push') return { item: null, alts: [], text: `${nm}. Додав у каталог. На шафу не ставлю: отвори цієї моделі невідомі, доки немає її схеми.` };
   const n = { ...it, extras: [...it.extras, { id: uid, itemId: c.id, section: k, qty: 1, y }] }, R = calc(n, cat), e = R.extras.find(x => x.x.id === uid); return { item: n, alts: [], text: `Секція ${k + 1}: ${nm}. ${e ? e.why[0].toUpperCase() + e.why.slice(1) : ''}.${CARDS.get(c.code) ? '' : ' Отворів під нього ще немає: потрібна схема.'}` };
 }
+
+/** Швидке рішення для широких секцій: найменше секцій, з якими зникають помилки ширини, дверей і прогину, і на одну більше. */
+export function widthFix(it: Item, res: Result, cat: CatalogItem[]): Alt[] {
+  if (!res.errors.some(e => /^Секція \d+ мм|^Двері \d+ мм ширші|прогнеться/.test(e))) return [];
+  const c = it.config, n0 = +c.nS, out: Alt[] = [], mm = (v: number) => Math.round(v);
+  for (let n = n0 + 1; n <= 12 && out.length < 2; n++) { const secs = Array.from({ length: n }, (_, i) => c.secs[i] || (i % 2 ? 'shortsh' : 'shelves')), item: Item = { ...it, config: { ...c, nS: n, secs, custom: Object.fromEntries(Object.entries(c.custom || {}).filter(([k]) => +k < n0)), swing: undefined } }, R = calc(item, cat); if (R.errors.some(e => /^Секція \d+ мм|^Двері \d+ мм ширші|прогнеться/.test(e))) continue; if (R.errors.length > res.errors.length) continue; const d = Math.round(R.price - res.price); out.push({ label: `${n} секц. по ${mm(R.r.geometry.S)} мм (${d >= 0 ? '+' : '−'}${Math.abs(d).toLocaleString('uk-UA')} ₴, попередньо)`, item }) }
+  return out;
+}
