@@ -1,7 +1,7 @@
 // Вітрина дизайн-системи (#kit): кожен компонент у всіх станах і каркас сторінки, як у референсі docs/ref/crm-leads-list.png.
 // Дані тут — приклад для вигляду, не з бази.
 import { useState } from 'react';
-import { ActionBar, Avatar, Badge, Body, Button, Card, Checkbox, email, Empty, Hero, IconButton, maxLen, need, Note, NumberField, phoneUA, SearchField, Segmented, Select, Sheet, Stat, Surface, Switch, Table, Tabs, TextField, ThemeSwitch, toast, Toasts, useForm, type Col } from './kit';
+import { ActionBar, Avatar, Badge, Body, Button, Card, Checkbox, Chip, ChipGroup, Menu, email, Empty, Hero, IconButton, maxLen, need, Note, NumberField, phoneUA, SearchField, Segmented, Select, Sheet, Stat, Surface, Switch, Table, Tabs, TextField, ThemeSwitch, toast, Toasts, useForm, type Col } from './kit';
 
 const I = { plus: 'M10 4v12M4 10h12', edit: 'M4 14.5V16h1.5L14 7.5 12.5 6zM12.5 6L14 4.5 15.5 6 14 7.5', del: 'M5 6h10M8 6V4h4v2M6.5 6l.7 10h5.6l.7-10', msg: 'M4 5h12v8H8l-4 3z', bell: 'M6 13V9a4 4 0 0 1 8 0v4l1.5 2h-11zM8.5 17h3' } as const;
 const Ico = ({ d }: { d: string }) => <svg viewBox="0 0 20 20" aria-hidden="true" width="16" height="16"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
@@ -21,7 +21,7 @@ const COLS: Col<Row>[] = [
 ];
 
 export function KitPage() {
-  const [sheet, ss] = useState<'' | 'order' | 'shelf'>(''), [busy, sb] = useState(false), [sw, ssw] = useState(true), [ck, sck] = useState(false), [seg, sseg] = useState<'a' | 'b' | 'c'>('a'), [tab, stab] = useState<'one' | 'two'>('one'), [w, sw2] = useState<number | null>(600), [q, sq] = useState(''), [sel, ssel] = useState<string[]>([]);
+  const [sheet, ss] = useState<'' | 'order' | 'shelf'>(''), [busy, sb] = useState(false), [sw, ssw] = useState(true), [ck, sck] = useState(false), [seg, sseg] = useState<'a' | 'b' | 'c'>('a'), [tab, stab] = useState<'one' | 'two'>('one'), [w, sw2] = useState<number | null>(600), [q, sq] = useState(''), [sel, ssel] = useState<string[]>([]), [lay, slay] = useState<string[]>(['f']);
   const f = useForm({ name: '', phone: '', mail: '', source: 'Instagram', note: '' }, { name: [need], phone: [need, phoneUA], mail: [email], note: [maxLen(300)] });
   const rows = ROWS.filter(r => !q || (r.name + r.item).toLowerCase().includes(q.toLowerCase()));
   return <div className="k-app">
@@ -55,6 +55,7 @@ export function KitPage() {
           <Switch label="Доводчики на дверях" hint="Плавне закривання" checked={sw} onChange={ssw} /><Switch label="Недоступний перемикач" checked={false} onChange={() => { }} disabled />
           <Checkbox label="Показати отвори" checked={ck} onChange={sck} />
           <Segmented label="Вид" value={seg} options={[['a', 'Спереду'], ['b', 'Збоку'], ['c', '3/4']]} onChange={sseg} />
+          <ChipGroup label="Показати">{([['f', 'Фасади'], ['b', 'Каркас'], ['h', 'Присадка']] as const).map(([k, n]) => <Chip key={k} pressed={lay.includes(k)} onClick={() => slay(lay.includes(k) ? lay.filter(x => x !== k) : [...lay, k])}>{n}</Chip>)}<Chip onClick={() => toast('Вид спереду', 'ok')}>Спереду</Chip></ChipGroup>
           <Tabs label="Приклад вкладок" value={tab} tabs={[['one', 'Модель'], ['two', 'Деталі й розкрій']]} onChange={stab} />
           <p className="k-mut">Вкладка: {tab === 'one' ? 'Модель' : 'Деталі й розкрій'}</p>
         </div></Card>
@@ -65,7 +66,7 @@ export function KitPage() {
       </div>
 
       <Card title="Вікна й повідомлення"><div id="vikna" className="k-row">
-        <Button onClick={() => ss('shelf')}>Відкрити вікно</Button><Button onClick={() => toast('Збережено', 'ok')}>Показати «Збережено»</Button><Button variant="danger" onClick={() => toast('Не вдалося зберегти', 'bad')}>Показати помилку</Button>
+        <Button onClick={() => ss('shelf')}>Відкрити вікно</Button><Button onClick={() => toast('Збережено', 'ok')}>Показати «Збережено»</Button><Button variant="danger" onClick={() => toast('Не вдалося зберегти', 'bad')}>Показати помилку</Button><Menu label="Ще дії" icon={<Ico d="M4.5 10h.01M10 10h.01M15.5 10h.01" />} items={[{ label: 'Дублювати', onSelect: () => toast('Дубльовано', 'ok') }, { label: 'Експорт у Excel', onSelect: () => toast('Експорт', 'ok') }, { label: 'Видалити', tone: 'bad', onSelect: () => toast('Видалено', 'ok') }]} />
       </div></Card>
     </Body>
     <ActionBar count={sel.length} onClear={() => ssel([])}><IconButton size="sm" label="Написати клієнтам"><Ico d={I.msg} /></IconButton><IconButton size="sm" label="Змінити етап"><Ico d={I.edit} /></IconButton><IconButton size="sm" tone="bad" label="Видалити вибрані" onClick={() => { toast('Видалено: ' + sel.length, 'ok'); ssel([]) }}><Ico d={I.del} /></IconButton></ActionBar>

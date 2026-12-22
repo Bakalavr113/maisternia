@@ -69,6 +69,16 @@
 .k-tabs button { border: 0; background: none; padding: 10px 12px; font: 600 var(--k-fs) var(--k-font); color: var(--k-text-2); border-bottom: 2.5px solid transparent; cursor: pointer; white-space: nowrap; border-radius: 8px 8px 0 0 }
 .k-tabs button[aria-selected=true] { color: var(--k-accent); border-color: var(--k-accent) } .k-tabs button:hover { color: var(--k-text) }
 
+/* Пігулки й меню */
+.k-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: var(--k-sp-3) 0 }
+.k-range { display: inline-flex; align-items: center; gap: var(--k-sp-2); font-size: var(--k-fs-sm); color: var(--k-text-2) } .k-range input[type=range] { width: 110px; accent-color: var(--k-accent) }
+.k-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px } .k-chips > span { font-size: var(--k-fs-xs); font-weight: 600; color: var(--k-text-3); text-transform: uppercase; letter-spacing: .04em; margin: 0 2px 0 var(--k-sp-1) }
+.k-chip { min-height: var(--k-h-sm); padding: 0 var(--k-sp-3); border: 0; border-radius: var(--k-r-pill); background: var(--k-fill); color: var(--k-text); font: 500 var(--k-fs-sm) var(--k-font); cursor: pointer; white-space: nowrap; transition: background var(--k-t), color var(--k-t) }
+.k-chip:hover { background: var(--k-fill-2) } .k-chip[aria-pressed=true] { background: var(--k-accent-soft); color: var(--k-accent); font-weight: 600 } .k-chip:focus-visible { outline: 0; box-shadow: var(--k-focus) }
+.k-menu { position: relative } .k-hero .k-menu .k-icon { width: var(--k-h); height: var(--k-h) }
+.k-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; min-width: 220px; padding: 6px; border-radius: var(--k-r); box-shadow: var(--k-shadow-pop); display: flex; flex-direction: column; animation: k-up .18s var(--k-ease); color: var(--k-text) }
+.k-pop [role=menuitem] { text-align: left; border: 0; background: none; color: inherit; padding: 10px 12px; border-radius: 8px; font: 500 var(--k-fs) var(--k-font); cursor: pointer } .k-pop [role=menuitem]:hover, .k-pop [role=menuitem]:focus { outline: 0; background: var(--k-accent-soft) } .k-pop [role=menuitem].t-bad { color: var(--k-bad) }
+
 /* Значки, показники, порожньо */
 .k-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: var(--k-r-pill); font-size: var(--k-fs-xs); font-weight: 600; background: var(--k-fill); color: var(--k-text-2); white-space: nowrap }
 .k-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor }

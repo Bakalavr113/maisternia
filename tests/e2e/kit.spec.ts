@@ -49,3 +49,16 @@ test('вітрина: вибір рядків показує панель дій
   await page.getByRole('button', { name: 'Зняти вибір' }).click(); await expect(page.getByRole('toolbar')).toHaveCount(0);
   await t.getByRole('checkbox', { name: 'Вибрати всі' }).check(); await expect(page.getByRole('toolbar')).toContainText('Вибрано: 5');
 });
+
+test('вітрина: меню відкривається, стрілки ходять пунктами, Escape закриває', async ({ page }) => {
+  await open(page); const b = page.getByRole('button', { name: 'Ще дії' });
+  await b.click(); const m = page.getByRole('menu', { name: 'Ще дії' }); await expect(m).toBeVisible();
+  await expect(m.getByRole('menuitem', { name: 'Дублювати' })).toBeFocused(); await page.keyboard.press('ArrowDown'); await expect(m.getByRole('menuitem', { name: 'Експорт у Excel' })).toBeFocused();
+  await page.keyboard.press('Escape'); await expect(m).toHaveCount(0); await expect(b).toBeFocused();
+  await b.click(); await page.getByRole('menuitem', { name: 'Дублювати' }).click(); await expect(page.getByRole('status')).toContainText('Дубльовано');
+});
+
+test('вітрина: пігулки-перемикачі показують стан', async ({ page }) => {
+  await open(page); const c = page.getByRole('group', { name: 'Показати' }).getByRole('button', { name: 'Каркас' });
+  await expect(c).toHaveAttribute('aria-pressed', 'false'); await c.click(); await expect(c).toHaveAttribute('aria-pressed', 'true');
+});

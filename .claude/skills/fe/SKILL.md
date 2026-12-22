@@ -22,7 +22,7 @@ description: FE-лід «Майстерні»: як ділити роботу з
 
 ## Компоненти (`import { … } from './kit'`)
 Екран програми: `<Page cur="#board" title="…" actions={…}>` (з `Page.tsx`) — він сам ставить `Hero`, `Body`, `Surface`, тему й копію даних. Без `title` шапка компактна (замовлення, виріб). `bare` — без білої картки.
-`Button` (primary | secondary | ghost | danger, sm, loading, icon) · `IconButton` (label обовʼязковий; line — з обведенням; tone="bad") · `TextField` (area, type) · `NumberField` (unit, min, max; пише після Enter або виходу з поля) · `Select` · `Switch` · `Checkbox` · `Segmented` · `Tabs` · `SearchField` · `Avatar` · `Table` (вибір рядків) + `ActionBar` (плаваюча панель дій над вибраним) · `Glass` · `Card` · `Stat` · `Badge` (tone: ok, warn, bad, accent, violet, mint, peach) · `Note` · `Empty` · `Sheet` · `toast()` + `<Toasts/>` · `useForm(init, rules)` · `ThemeSwitch`.
+`Button` (primary | secondary | ghost | danger, sm, loading, icon) · `IconButton` (label обовʼязковий; line — з обведенням; tone="bad") · `TextField` (area, type) · `NumberField` (unit, min, max; пише після Enter або виходу з поля) · `Select` · `Switch` · `Checkbox` · `Segmented` · `Tabs` · `Chip` (дія або перемикач `pressed`) + `ChipGroup` (група з підписом) · `Menu` (рідкі дії за кнопкою-значком) · `SearchField` · `Avatar` · `Table` (вибір рядків) + `ActionBar` (плаваюча панель дій над вибраним) · `Glass` · `Card` · `Stat` · `Badge` (tone: ok, warn, bad, accent, violet, mint, peach) · `Note` · `Empty` · `Sheet` · `toast()` + `<Toasts/>` · `useForm(init, rules)` · `ThemeSwitch`.
 Правила полів: `need`, `range(min, max, unit)`, `phoneUA`, `email`, `maxLen(n)`, `parseNum`.
 
 ## Форма
@@ -42,6 +42,7 @@ const f = useForm({ name: '', phone: '' }, { name: [need], phone: [need, phoneUA
 - Етапи замовлення мають сталі тони — лише з `STATUS_TONE` у `Page.tsx`, не задавати вручну.
 - `bits.tsx` (`Num`, `Sel`, `Txt`, `Chk`, `Modal`, `CopyBtn`) — тонкі обгортки над kit для старих екранів. Новий код бере kit напряму.
 - Старі класи (`.b`, `.card`, `.tabs`, `.seg`, `.t`…) малює `legacy.css`. Переводячи екран на kit, прибери його правила звідти. Документи `.doc`, `.book`, `.dwg` на екрані — білий аркуш у будь-якій темі; друк — `style.css`, не чіпати.
+- Тема в JS: `isDark()`, `onTheme(cb)`; кольори 3D — `SCENE` у `kit/theme.ts` (three.js не читає CSS).
 - E2E шукають поля за підписом: `field(page, 'Ширина ніші')` з `tests/e2e/helpers.ts`.
 - Ширина 390 px без горизонтальної прокрутки, обидві теми, `prefers-reduced-motion` і `prefers-reduced-transparency` враховано в токенах.
 - Референс вигляду: `docs/ref/crm-leads-list.png`. Ідеї: Mobbin (MCP `mobbin`, якщо підключено). Беремо патерн, а не чужий бренд.

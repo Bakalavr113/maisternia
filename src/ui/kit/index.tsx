@@ -66,6 +66,25 @@ export function Tabs<T extends string>({ label, value, tabs, onChange }: { label
   return <div className="k-tabs" role="tablist" aria-label={label}>{tabs.map(([k, n]) => <button key={k} type="button" role="tab" aria-selected={k === value} onClick={() => onChange(k)}>{n}</button>)}</div>;
 }
 
+/** Пігулка: дія або перемикач (pressed). Для панелей інструментів і фільтрів. */
+export const Chip = ({ pressed, className, children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { pressed?: boolean }) =>
+  <button type="button" className={cx('k-chip', className)} aria-pressed={pressed} {...p}>{children}</button>;
+/** Група пігулок з підписом: «Вид: Спереду Збоку…». */
+export const ChipGroup = ({ label, children }: { label: string; children: ReactNode }) => <div className="k-chips" role="group" aria-label={label}><span aria-hidden="true">{label}</span>{children}</div>;
+
+/** Випадне меню для рідких дій: кнопка-значок відкриває список. Escape, клік поза ним і вибір закривають; стрілки ходять пунктами. */
+export function Menu({ label, icon, items }: { label: string; icon: ReactNode; items: { label: string; onSelect: () => void; tone?: 'bad' }[] }) {
+  const [open, so] = useState(false), box = useRef<HTMLDivElement>(null), id = useId();
+  useEffect(() => {
+    if (!open) return; const L = () => [...(box.current?.querySelectorAll<HTMLElement>('[role=menuitem]') || [])]; L()[0]?.focus();
+    const out = (e: PointerEvent) => !box.current?.contains(e.target as Node) && so(false);
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { so(false); box.current?.querySelector<HTMLElement>('button')?.focus(); return } const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (!d) return; e.preventDefault(); const l = L(), i = l.indexOf(document.activeElement as HTMLElement); l[(i + d + l.length) % l.length]?.focus() };
+    addEventListener('pointerdown', out); addEventListener('keydown', key); return () => { removeEventListener('pointerdown', out); removeEventListener('keydown', key) };
+  }, [open]);
+  return <div className="k-menu" ref={box}><IconButton label={label} aria-haspopup="menu" aria-expanded={open} aria-controls={id} onClick={() => so(!open)}>{icon}</IconButton>
+    {open && <div className="k-pop k-glass strong" role="menu" id={id} aria-label={label}>{items.map(i => <button key={i.label} type="button" role="menuitem" className={cx(i.tone && 't-' + i.tone)} onClick={() => { so(false); i.onSelect() }}>{i.label}</button>)}</div>}</div>;
+}
+
 /* ── Поверхні ───────────────────────────────────────── */
 export const Glass = ({ strong, className, children, as: As = 'div', ...p }: { strong?: boolean; className?: string; children: ReactNode; as?: 'div' | 'section' | 'aside' | 'nav' | 'header' | 'article' } & React.HTMLAttributes<HTMLElement>) =>
   <As className={cx('k-glass', strong && 'strong', className)} {...p}>{children}</As>;
