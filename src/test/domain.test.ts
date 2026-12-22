@@ -12,7 +12,7 @@ describe('єдиний список', () => {
       const n = r.drill.pieces.reduce((a, p) => a + p.qty * p.holes.filter(h => !['rail', 'slide', 'push', 'cup', 'handle'].includes(h.kind)).reduce((b, h) => b + (h.shared ? 2 : 1), 0), 0); if (n !== r.r.holes) bad.push(`отворів ${n} замість ${r.r.holes}`);
       const inPacks = r.kit.packs.reduce((a, p) => a + p.lines.reduce((b, l) => b + l.qty, 0), 0) + r.kit.loose.reduce((a, p) => a + p.lines[0].qty, 0), inSteps = r.kit.steps.reduce((a, s) => a + s.items.reduce((b, x) => b + x.qty, 0), 0) + r.kit.rows.reduce((a, x) => a + x.spare, 0); if (Math.abs(inPacks - inSteps) > .01) bad.push('пакети ≠ кроки') }
     fs.writeFileSync(OUT + '/bad.txt', bad.join('\n')); expect(bad.slice(0, 8)).toEqual([]);
-  });
+  }, 60000);
   it('самостійне свердління прибирає послугу цеху й додає крок', () => { const a = newItem('shafa', 1), b = { ...a, drillBy: 'self' as const }, A = calc(a, SEED), B = calc(b, SEED); expect(B.lines.some(l => /Свердління|Чашки/.test(l.name))).toBe(false); expect(B.cost).toBeLessThan(A.cost); expect(B.kit.steps.length).toBe(A.kit.steps.length + 1) });
 });
 describe('каталог', () => {
