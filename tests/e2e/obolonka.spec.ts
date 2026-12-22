@@ -14,20 +14,19 @@ test('нове замовлення: без імені не створюєтьс
   expect(err).toEqual([]);
 });
 
-test('шапка: навігація показує поточний розділ, тема діє на всі екрани', async ({ page }) => {
+test('шапка: навігація показує поточний розділ', async ({ page }) => {
   await page.goto(APP + '#cat'); await expect(page.getByRole('link', { name: 'Каталог' })).toHaveAttribute('aria-current', 'page');
-  await page.getByRole('radio', { name: 'Темна' }).click(); await page.getByRole('link', { name: 'Замовлення' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark'); await expect(page.locator('.oc').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Замовлення' }).click(); await expect(page.locator('.oc').first()).toBeVisible();
 });
 
 test('3D: у темній темі сцена темна, а знімок для клієнта світлий', async ({ page }) => {
-  await page.goto(APP); await page.evaluate(() => localStorage.setItem('maisternia.theme', 'dark'));
+  await page.emulateMedia({ colorScheme: 'dark' });
   await openItem(page); await page.waitForTimeout(400);
   const px = (sel: string) => page.evaluate(async s => { const e = document.querySelector(s) as HTMLCanvasElement | HTMLImageElement; if (e instanceof HTMLImageElement) await e.decode(); const c = document.createElement('canvas'); c.width = 40; c.height = 40; const g = c.getContext('2d')!; g.drawImage(e, 0, 0); const d = g.getImageData(5, 5, 1, 1).data; return d[0] + d[1] + d[2] }, sel);
   expect(await px('.view3d canvas')).toBeLessThan(200);
   await page.getByRole('tab', { name: 'Клієнту' }).click(); await expect(page.getByRole('img', { name: 'Вигляд шафи' })).toBeVisible();
   expect(await px('img[alt="Вигляд шафи"]')).toBeGreaterThan(600);
-  await page.getByRole('tab', { name: 'Модель' }).click(); await page.getByRole('radio', { name: 'Світла' }).click(); await page.waitForTimeout(200);
+  await page.getByRole('tab', { name: 'Модель' }).click(); await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(200);
   expect(await px('.view3d canvas')).toBeGreaterThan(600);
 });
 

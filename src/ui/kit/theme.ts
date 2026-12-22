@@ -1,15 +1,13 @@
-// Тема: «авто» йде за системою, «світла» й «темна» записуються в браузері.
-export type Mode = 'auto' | 'light' | 'dark';
-const KEY = 'maisternia.theme', MQ = '(prefers-color-scheme: dark)';
-export const getMode = (): Mode => { try { const v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : 'auto' } catch { return 'auto' } };
-export function applyMode(m: Mode = getMode()) { const r = document.documentElement; if (m === 'auto') delete r.dataset.theme; else r.dataset.theme = m }
-export function setMode(m: Mode) { try { m === 'auto' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, m) } catch { /* приватний режим: лише до перезавантаження */ } applyMode(m) }
+// Тема лише системна: світла чи темна — як у macOS, iOS, Windows. Вибору в програмі немає.
+const OLD = 'maisternia.theme', MQ = '(prefers-color-scheme: dark)';
+/** Прибирає тему, вибрану колись у старому перемикачі. */
+export function applyMode() { try { localStorage.removeItem(OLD) } catch { /* приватний режим */ } delete document.documentElement.dataset.theme }
 
-export const resolveMode = (m: Mode, systemDark: boolean): 'light' | 'dark' => m === 'auto' ? (systemDark ? 'dark' : 'light') : m;
+export const resolveMode = (forced: 'light' | 'dark' | undefined, systemDark: boolean): 'light' | 'dark' => forced || (systemDark ? 'dark' : 'light');
 const systemDark = () => typeof matchMedia !== 'undefined' && matchMedia(MQ).matches;
-/** Чи зараз на екрані темна тема (з урахуванням «авто»). */
-export const isDark = () => resolveMode((document.documentElement.dataset.theme as Mode) || 'auto', systemDark()) === 'dark';
-/** Підписка на зміну теми: перемикач у шапці або налаштування системи. Повертає відписку. */
+/** Чи зараз на екрані темна тема. data-theme лишився лише для друку й вітрини. */
+export const isDark = () => resolveMode(document.documentElement.dataset.theme as 'light' | 'dark' | undefined, systemDark()) === 'dark';
+/** Підписка на зміну теми системи. Повертає відписку. */
 export function onTheme(f: (dark: boolean) => void) {
   const g = () => f(isDark()), mo = new MutationObserver(g), mq = matchMedia(MQ);
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); mq.addEventListener('change', g);

@@ -1,7 +1,7 @@
 // Вітрина дизайн-системи (#kit): кожен компонент у всіх станах і каркас сторінки, як у референсі docs/ref/crm-leads-list.png.
 // Дані тут — приклад для вигляду, не з бази.
 import { useState } from 'react';
-import { ActionBar, Avatar, Badge, Body, Button, Card, Checkbox, Chip, ChipGroup, Disclosure, FileButton, LinkButton, Menu, Slider, TabLinks, Tile, email, Empty, Hero, IconButton, maxLen, need, Note, NumberField, phoneUA, SearchField, Segmented, Select, Sheet, Stat, Surface, Switch, Table, Tabs, TextField, ThemeSwitch, toast, Toasts, useForm, type Col } from './kit';
+import { ActionBar, Avatar, Badge, Body, Button, Card, Checkbox, Chip, ChipGroup, Disclosure, FileButton, LinkButton, Menu, Slider, TabLinks, Tile, email, Empty, Hero, IconButton, maxLen, need, Note, NumberField, phoneUA, SearchField, Segmented, Select, Sheet, Stat, Surface, Switch, Table, Tabs, TextField, toast, Toasts, useForm, type Col } from './kit';
 
 const I = { plus: 'M10 4v12M4 10h12', edit: 'M4 14.5V16h1.5L14 7.5 12.5 6zM12.5 6L14 4.5 15.5 6 14 7.5', del: 'M5 6h10M8 6V4h4v2M6.5 6l.7 10h5.6l.7-10', msg: 'M4 5h12v8H8l-4 3z', bell: 'M6 13V9a4 4 0 0 1 8 0v4l1.5 2h-11zM8.5 17h3' } as const;
 const Ico = ({ d }: { d: string }) => <svg viewBox="0 0 20 20" aria-hidden="true" width="16" height="16"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
@@ -26,7 +26,7 @@ export function KitPage() {
   const rows = ROWS.filter(r => !q || (r.name + r.item).toLowerCase().includes(q.toLowerCase()));
   return <div className="k-app">
     <Hero nav={[['#kit', 'Дизайн-система'], ['#board', 'Замовлення'], ['#clients', 'Клієнти'], ['#cat', 'Каталог'], ['#sklad', 'Склад']]} current="#kit" title="Дизайн-система"
-      tools={<><ThemeSwitch /><IconButton label="Сповіщення"><Ico d={I.bell} /></IconButton></>}
+      tools={<><IconButton label="Сповіщення"><Ico d={I.bell} /></IconButton></>}
       actions={<><SearchField label="Пошук у прикладі" value={q} onChange={sq} placeholder="Пошук клієнта або виробу" /><Button variant="primary" icon={<Ico d={I.plus} />} onClick={() => ss('order')}>Нове замовлення</Button></>} />
     <Body>
       <Surface><div className="k-stats"><Stat label="Замовлень у роботі" value="4" note="приклад" /><Stat label="Готові до монтажу" value="2" note="+1 за тиждень" tone="ok" /><Stat label="Прострочено" value="1" note="потрібна увага" tone="bad" /></div></Surface>

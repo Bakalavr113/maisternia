@@ -1,7 +1,6 @@
 // Дизайн-система «Майстерні»: усі кнопки, поля, перемикачі, вікна й повідомлення. Нові екрани беруть компоненти лише звідси.
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { firstError, need, parseNum, range, validateAll, type Errors, type Rule, type Rules } from './validate';
-import { getMode, setMode, type Mode } from './theme';
 export * from './validate'; export * from './theme';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -191,7 +190,3 @@ export function useForm<F extends Record<string, any>>(init: F, rules: Rules<F>)
 }
 
 /* ── Тема ───────────────────────────────────────────── */
-export function ThemeSwitch() {
-  const [m, sm] = useState<Mode>(getMode);
-  return <Segmented label="Тема" value={m} options={[['auto', 'Авто'], ['light', 'Світла'], ['dark', 'Темна']]} onChange={v => { setMode(v); sm(v) }} />;
-}

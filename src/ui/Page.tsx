@@ -3,7 +3,7 @@ import { useRef, type ReactNode } from 'react';
 import type { Status } from '../domain/types';
 import { save } from '../domain/exporters';
 import { getDb, restore, useReady } from '../store';
-import { Body, Hero, Menu, Note, Surface, ThemeSwitch, toast } from './kit';
+import { Body, Hero, Menu, Note, Surface, toast } from './kit';
 
 export const NAV = [['#board', 'Замовлення'], ['#clients', 'Клієнти'], ['#cat', 'Каталог'], ['#sklad', 'Склад']] as const;
 /** Сталі кольори етапів замовлення: однакові на дошці, у таблицях і на картках. */
@@ -11,7 +11,7 @@ export const STATUS_TONE: Record<Status, 'info' | 'violet' | 'accent' | 'mint' |
 
 function Tools() {
   const file = useRef<HTMLInputElement>(null), backup = () => save(`maisternia ${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(getDb()), 'application/json');
-  return <><ThemeSwitch /><Menu label="Дані" icon={<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4.5" cy="10" r="1.6" fill="currentColor" /><circle cx="10" cy="10" r="1.6" fill="currentColor" /><circle cx="15.5" cy="10" r="1.6" fill="currentColor" /></svg>} items={[{ label: 'Зберегти копію даних', onSelect: backup }, { label: 'Відновити з копії…', onSelect: () => file.current?.click() }, { label: 'Дизайн-система', onSelect: () => { location.hash = 'kit' } }]} />
+  return <><Menu label="Дані" icon={<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4.5" cy="10" r="1.6" fill="currentColor" /><circle cx="10" cy="10" r="1.6" fill="currentColor" /><circle cx="15.5" cy="10" r="1.6" fill="currentColor" /></svg>} items={[{ label: 'Зберегти копію даних', onSelect: backup }, { label: 'Відновити з копії…', onSelect: () => file.current?.click() }, { label: 'Дизайн-система', onSelect: () => { location.hash = 'kit' } }]} />
     <input ref={file} type="file" accept=".json" hidden aria-label="Файл резервної копії" onChange={async e => { const f = e.target.files?.[0]; if (!f) return; try { restore(await f.text()); toast('Дані відновлено', 'ok') } catch { toast('Файл не схожий на резервну копію, дані не змінено', 'bad') } e.target.value = '' }} /></>;
 }
 

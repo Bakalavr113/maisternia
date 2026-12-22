@@ -1,6 +1,7 @@
 /* Компоненти дизайн-системи. Класи лише з префіксом k-, значення лише з токенів --k-*. Друк — без скла. */
 @import './tokens.css';
 
+@media screen { html, body { background: var(--k-base) } }
 .k-app { font: var(--k-fs)/1.45 var(--k-font); color: var(--k-text); background: var(--k-wall); background-attachment: fixed; min-height: 100vh; -webkit-font-smoothing: antialiased }
 .k-app h1 { font-size: var(--k-fs-2xl); font-weight: 700; letter-spacing: -.02em; margin: 0 }
 .k-app h2 { font-size: var(--k-fs-xl); font-weight: 650; letter-spacing: -.01em; margin: 0 0 var(--k-sp-3) }
@@ -137,6 +138,15 @@
 .k-search input:focus { outline: 0; border-color: var(--k-accent); box-shadow: var(--k-focus) }
 .k-search svg { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--k-text-3); pointer-events: none }
 .k-hero .k-search input { background: var(--k-hero-fill); border-color: var(--k-hero-line); color: var(--k-hero-text) } .k-hero .k-search input::placeholder, .k-hero .k-search svg { color: var(--k-hero-2) }
+/* Kanban: однакові колонки на висоту екрана, гортання вбік із прилипанням */
+.k-kanban { display: flex; gap: var(--k-sp-3); overflow-x: auto; scroll-snap-type: x proximity; padding: 0 2px var(--k-sp-3); align-items: stretch; scrollbar-width: thin }
+.k-lane { flex: 0 0 288px; scroll-snap-align: start; display: flex; flex-direction: column; background: var(--k-lane); border: 1px solid var(--k-sep); border-radius: var(--k-r-lg); height: max(420px, calc(100vh - 210px)); transition: border-color var(--k-t), box-shadow var(--k-t) }
+.k-lane.drop { border-color: var(--k-accent); box-shadow: 0 0 0 3px var(--k-accent-soft) }
+.k-lane-head { display: flex; align-items: center; justify-content: space-between; gap: var(--k-sp-2); padding: var(--k-sp-3) var(--k-sp-3) var(--k-sp-2) }
+.k-lane-head h2 { margin: 0; font-size: inherit } .k-lane-n { min-width: 24px; padding: 1px 8px; border-radius: var(--k-r-pill); background: var(--k-fill); color: var(--k-text-2); font-size: var(--k-fs-sm); text-align: center; font-variant-numeric: tabular-nums }
+.k-lane-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--k-sp-2); padding: 0 var(--k-sp-2) var(--k-sp-2) }
+.k-lane-empty { flex: none; height: 88px; display: grid; place-items: center; border: 1.5px dashed var(--k-sep); border-radius: var(--k-r); color: var(--k-text-3); font-size: var(--k-fs-sm) }
+@media (max-width: 700px) { .k-lane { flex-basis: 82vw; height: max(360px, calc(100vh - 190px)) } }
 .k-body { margin: -60px auto 0; max-width: 1560px; padding: 0 var(--k-sp-4) 96px; display: flex; flex-direction: column; gap: var(--k-sp-4) }
 .k-sheet-main { background: var(--k-surface); border-radius: var(--k-r-xl); box-shadow: var(--k-shadow); padding: var(--k-sp-5) var(--k-sp-6) }
 

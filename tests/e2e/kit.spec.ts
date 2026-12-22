@@ -22,12 +22,10 @@ test('вітрина: число поза межами не записуєтьс
   await w.fill('800'); await w.press('Enter'); await expect(page.locator('.k-err')).toHaveCount(0); await expect(w).toHaveValue('800');
 });
 
-test('вітрина: тема перемикається й запамʼятовується', async ({ page }) => {
-  await open(page);
-  await page.getByRole('radio', { name: 'Темна' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('radio', { name: 'Авто' }).click(); await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+test('вітрина: тема йде за системою', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' }); await open(page);
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+  expect(await page.locator('.k-app').evaluate(e => getComputedStyle(e).colorScheme)).toBe('dark');
 });
 
 test('вітрина: вікно закривається Escape, фокус повертається', async ({ page }) => {
