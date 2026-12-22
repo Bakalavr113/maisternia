@@ -1,15 +1,20 @@
+// Старі назви полів для наявних екранів. Малюють компоненти дизайн-системи (src/ui/kit); новий код бере kit напряму.
 import { useEffect, useState, type ReactNode } from 'react';
+import { Button, Checkbox, NumberField, Select, Sheet, TextField } from './kit';
 export const uah = (v: number) => Math.round(v).toLocaleString('uk-UA') + ' ₴'; export const mm = (v: number) => (Math.round(v * 10) / 10).toString().replace('.', ',');
 /** Число записується після виходу з поля або Enter, щоб не рахувати кожну цифру. */
-export function Num({ label, value, onSet, unit = 'мм', ph }: { label: string; value: number | null | undefined; onSet: (v: number | null) => void; unit?: string; ph?: string }) {
-  const [t, s] = useState(''); useEffect(() => s(value == null ? '' : mm(value)), [value]); const done = () => { const v = t.trim() === '' ? null : parseFloat(t.replace(',', '.')); if (v !== null && !isFinite(v)) { s(value == null ? '' : mm(value)); return } if (v !== value) onSet(v) };
-  return <label className="fld"><span>{label}</span><span className="inp"><input inputMode="decimal" value={t} placeholder={ph} onChange={e => s(e.target.value)} onBlur={done} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />{unit && <i>{unit}</i>}</span></label>;
+export const Num = ({ label, value, onSet, unit = 'мм', ph }: { label: string; value: number | null | undefined; onSet: (v: number | null) => void; unit?: string; ph?: string }) =>
+  <NumberField label={label} value={value} onCommit={onSet} unit={unit} placeholder={ph} />;
+export const Sel = ({ label, value, opts, onSet }: { label: string; value: string; opts: [string, string][]; onSet: (v: string) => void }) =>
+  <Select label={label} value={value} options={opts} onChange={onSet} />;
+/** Текст записується після виходу з поля. */
+export function Txt({ label, value, onSet, area }: { label: string; value: string; onSet: (v: string) => void; area?: boolean }) {
+  const [t, s] = useState(value); useEffect(() => s(value), [value]);
+  return <TextField label={label} value={t} onChange={s} onBlur={() => t !== value && onSet(t)} area={area} />;
 }
-export const Sel = ({ label, value, opts, onSet }: { label: string; value: string; opts: [string, string][]; onSet: (v: string) => void }) => <label className="fld"><span>{label}</span><select value={value} onChange={e => onSet(e.target.value)}>{opts.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>;
-export const Txt = ({ label, value, onSet, area }: { label: string; value: string; onSet: (v: string) => void; area?: boolean }) => { const [t, s] = useState(value); useEffect(() => s(value), [value]); const P = { value: t, onChange: (e: any) => s(e.target.value), onBlur: () => t !== value && onSet(t) }; return <label className="fld"><span>{label}</span>{area ? <textarea rows={2} {...P} /> : <input {...P} />}</label> };
-export const Chk = ({ label, on, onSet, hint }: { label: string; on: boolean; onSet: (v: boolean) => void; hint?: string }) => <label className="chk"><input type="checkbox" checked={on} onChange={e => onSet(e.target.checked)} /><span>{label}{hint && <small>{hint}</small>}</span></label>;
-export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) { useEffect(() => { const f = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, []); return <div className="ovl" onPointerDown={e => e.target === e.currentTarget && onClose()}><div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-label={title}><header><h2>{title}</h2><button className="b" onClick={onClose}>Закрити</button></header>{children}</div></div> }
+export const Chk = ({ label, on, onSet, hint }: { label: string; on: boolean; onSet: (v: boolean) => void; hint?: string }) => <Checkbox label={label} hint={hint} checked={on} onChange={onSet} />;
+export const Modal = ({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) => <Sheet title={title} onClose={onClose} wide={wide}>{children}</Sheet>;
 /** Друк лише документа на екрані; розмір аркуша задає сам документ. */
 export function print(page = 'A4 portrait; margin: 12mm') { const s = document.createElement('style'); s.textContent = `@page{size:${page}}`; document.head.append(s); window.print(); setTimeout(() => s.remove(), 800) }
 export async function copy(t: string) { try { await navigator.clipboard.writeText(t); return true } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok } }
-export function CopyBtn({ text, children }: { text: () => string; children: ReactNode }) { const [k, s] = useState(false); return <button className="b" onClick={async () => { if (await copy(text())) { s(true); setTimeout(() => s(false), 1500) } }}>{k ? 'Скопійовано' : children}</button> }
+export function CopyBtn({ text, children }: { text: () => string; children: ReactNode }) { const [k, s] = useState(false); return <Button onClick={async () => { if (await copy(text())) { s(true); setTimeout(() => s(false), 1500) } }}>{k ? 'Скопійовано' : children}</Button> }

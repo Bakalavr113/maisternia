@@ -9,7 +9,8 @@ maisternia/
 ├── src/                     програма «Майстерня» (React)
 │   ├── domain/              логіка без React: calc, kit, engineering, joint, variants…
 │   ├── ui/                  екрани, 3D, гайд, документи
-│   │   └── kit/             дизайн-система: токени, компоненти, перевірка полів, тема; вітрина #kit
+│   │   ├── kit/             дизайн-система: токени, компоненти, перевірка полів, тема, legacy.css; вітрина #kit
+│   │   └── Page.tsx         каркас екрана: шапка, навігація, тема, копія даних, кольори етапів
 │   ├── engine/engine.gen.js зібраний з plugin/engine, руками не правити
 │   └── test/                vitest; opts.ts — усі опції панелей
 ├── tests/e2e/               Playwright на dist/index.html

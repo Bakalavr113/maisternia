@@ -1,0 +1,78 @@
+/* Перехідні стилі: старі класи екранів (.b, .card, .tabs, .t…) малюються токенами дизайн-системи, доки екрани не переведено на kit.
+   Лише екран і лише всередині .k-app: друк лишається як у style.css. Документи (.doc, .book, .dwg) на екрані — білий аркуш у будь-якій темі.
+   Коли екран переведено на kit повністю, його правила звідси прибирають. */
+@media screen {
+  .k-app main { font-size: var(--k-fs) }
+  .k-app a { color: inherit }
+  .k-app small, .k-app .note { color: var(--k-text-2) } .k-app .stamp { color: var(--k-text-3) }
+
+  /* Кнопки */
+  .k-app .b { min-height: var(--k-h); padding: 0 var(--k-sp-4); border: 0; border-radius: var(--k-r-pill); background: var(--k-fill); color: var(--k-text); font: 600 var(--k-fs) var(--k-font); transition: background var(--k-t) var(--k-ease), transform var(--k-t) var(--k-ease) }
+  .k-app .b:hover:not(:disabled) { background: var(--k-fill-2) } .k-app .b:active:not(:disabled) { transform: scale(.97) }
+  .k-app .b.y { background: var(--k-accent); color: var(--k-on-accent); box-shadow: 0 4px 14px var(--k-accent-soft) } .k-app .b.y:hover:not(:disabled) { background: var(--k-accent); filter: brightness(1.07) }
+  .k-app .b.s { min-height: var(--k-h-sm); padding: 0 var(--k-sp-3); font-size: var(--k-fs-sm); border: 0 }
+  .k-app .b:focus-visible { outline: 0; box-shadow: var(--k-focus) }
+
+  /* Поля, зібрані вручну */
+  .k-app :where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea) { min-height: var(--k-h); border: 1px solid var(--k-sep); border-radius: var(--k-r); background: var(--k-field); color: var(--k-text); font: var(--k-fs) var(--k-font) }
+  .k-app :where(input, select, textarea):focus { outline: 0; border-color: var(--k-accent); box-shadow: var(--k-focus) }
+  .k-app input[type=checkbox], .k-app input[type=range] { accent-color: var(--k-accent) }
+  .k-app .fld > span:first-child { font-size: var(--k-fs-sm); font-weight: 500; color: var(--k-text-2); margin: 0 0 6px var(--k-sp-1) }
+  .k-app .inp i { color: var(--k-text-3) }
+  /* Поля kit у старій розкладці */
+  .k-app .bar .k-field, .k-app .mt .k-field, .k-app .t .k-field { margin: 0 }
+  .k-app .hd .k-field { width: 170px; margin: 0 }
+  .k-app .rw > .k-field { flex: 1; margin: 0; min-width: 0 }
+  .k-app .bar > .k-field { min-width: 140px }
+
+  /* Заголовки рядків і картки */
+  .k-app .hd h1 { font-size: var(--k-fs-2xl) } .k-app .hd h2 { font-size: var(--k-fs-xl) } .k-app .sumt { color: var(--k-text-2) }
+  .k-app .ih span { color: var(--k-text-2) }
+  .k-app .card, .k-app .pc, .k-app .ci, .k-app .var, .k-app .mat, .k-app .chat, .k-app .types button { background: var(--k-surface); color: var(--k-text); border: 1px solid var(--k-sep); border-radius: var(--k-r-lg) }
+  .k-app .card.sel, .k-app .var.on { border: 2px solid var(--k-accent) } .k-app .ci.on { outline: 2px solid var(--k-accent) }
+  .k-app .mat:hover, .k-app .types button:hover:not(:disabled), .k-app .pc:hover { border-color: var(--k-accent) }
+  .k-app .card summary em, .k-app .ci span { color: var(--k-text-2) }
+  /* Креслення на світлій плитці: лінії в них чорні */
+  .k-app .pc svg, .k-app .vp svg, .k-app .plates svg, .k-app .elev:not(.doc .elev) { background: #fff; border-radius: var(--k-r) }
+
+  /* Дошка замовлень */
+  .k-app .board { gap: var(--k-sp-3) }
+  .k-app .board section { background: var(--k-surface); border: 0; box-shadow: var(--k-shadow); border-radius: var(--k-r-lg); padding: var(--k-sp-3) }
+  .k-app .board h2 { align-items: center; margin: 2px 2px 10px } .k-app .board h2 span { font-size: var(--k-fs-sm); color: var(--k-text-2) }
+  .k-app .oc { background: var(--k-surface); color: var(--k-text); border: 1px solid var(--k-sep); border-radius: var(--k-r); padding: 12px 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 4px 12px rgba(0, 0, 0, .04); transition: transform var(--k-t) var(--k-ease), box-shadow var(--k-t) }
+  .k-app .oc:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0, 0, 0, .1) } .k-app .oc span { color: var(--k-text-2) }
+  .k-app .late, .k-app .oc .late { color: var(--k-bad) }
+
+  /* Вкладки, сегменти, перемикачі-пігулки */
+  .k-app .tabs { border-bottom: 1px solid var(--k-sep); gap: var(--k-sp-1) }
+  .k-app .tabs button, .k-app .tabs .tb { color: var(--k-text-2); border-bottom: 2.5px solid transparent; border-radius: 8px 8px 0 0 }
+  .k-app .tabs button[aria-selected=true], .k-app .tabs .tb[aria-selected=true] { color: var(--k-accent); border-color: var(--k-accent) }
+  .k-app .tabs button:hover, .k-app .tabs .tb:hover { color: var(--k-text) }
+  .k-app .seg { border: 0; border-radius: 10px; background: var(--k-fill); padding: 2px; gap: 2px }
+  .k-app .seg button { background: transparent; color: var(--k-text); border-radius: 8px; padding: 6px 14px; font-size: var(--k-fs-sm) }
+  .k-app .seg button[aria-pressed=true] { background: var(--k-glass-strong); color: var(--k-text); box-shadow: 0 3px 8px rgba(0, 0, 0, .12) }
+  .k-app .tg button { border: 0; background: var(--k-fill); color: var(--k-text) } .k-app .tg button[aria-pressed=true] { background: var(--k-accent-soft); color: var(--k-accent); font-weight: 600 }
+  .k-app .tg span { color: var(--k-text-2) }
+
+  /* Повідомлення й стани */
+  .k-app .err, .k-app .warn, .k-app .good { border-radius: var(--k-r); color: var(--k-text) }
+  .k-app .err { background: var(--k-bad-soft) } .k-app .warn { background: var(--k-warn-soft) } .k-app .good { background: var(--k-ok-soft); color: var(--k-ok) }
+  .k-app small.bad, .k-app .bad { color: var(--k-bad) } .k-app small.ok { color: var(--k-ok) } .k-app small.unknown { color: var(--k-warn) } .k-app .good2 { color: var(--k-ok) !important }
+  .k-app .rw.on, .k-app .tagd { background: var(--k-warn-soft) }
+  .k-app .lg2 .msg { background: var(--k-fill) } .k-app .lg2 .me { background: var(--k-accent-soft) }
+  .k-app .hist button { background: transparent; color: var(--k-text); border-bottom: 1px solid var(--k-sep) } .k-app .hist button[aria-current=true] { background: var(--k-row-on) }
+
+  /* Таблиці */
+  .k-app .t th { color: var(--k-text-3); font-weight: 500 } .k-app .t th, .k-app .t td { border-bottom: 1px solid var(--k-sep) }
+  .k-app .t .on td { background: var(--k-row-on) } .k-app .t .sum td { border-top: 2px solid var(--k-text) }
+
+  /* 3D */
+  .k-app .view3d { border-radius: var(--k-r-lg) }
+
+  /* Документи — білий аркуш у будь-якій темі */
+  .k-app :is(.doc, .book, .dwg) {
+    --k-text: #1c1c1e; --k-text-2: rgba(60, 60, 67, .68); --k-text-3: rgba(60, 60, 67, .45); --k-sep: rgba(60, 60, 67, .16); --k-fill: rgba(120, 120, 128, .12); --k-fill-2: rgba(120, 120, 128, .2);
+    --k-field: #fff; --k-surface: #fff; --k-row-on: rgba(47, 107, 255, .08); --k-glass-strong: #fff;
+    color-scheme: light; background: #fff; color: #111; border-radius: var(--k-r-lg); padding: var(--k-sp-4)
+  }
+}

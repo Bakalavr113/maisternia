@@ -10,6 +10,8 @@ description: FE-лід «Майстерні»: як ділити роботу з
 | Токени: колір, скло, радіуси, тіні, шрифт, рух, світла й темна тема | `src/ui/kit/tokens.css` | `fe-kit` |
 | Компоненти й перевірка полів | `src/ui/kit/index.tsx`, `kit.css`, `validate.ts`, `theme.ts` | `fe-kit` |
 | Вітрина всіх компонентів | `#kit` → `src/ui/KitPage.tsx`, тест `tests/e2e/kit.spec.ts` | `fe-kit` |
+| Каркас екрана: шапка, навігація, тема, копія даних; кольори етапів `STATUS_TONE` | `src/ui/Page.tsx` | `fe-ekrany` |
+| Перехідні стилі старих класів (лише екран, лише `.k-app`) | `src/ui/kit/legacy.css` | `fe-kit` |
 | Екрани, панелі, форми, гайд, документи | `src/ui/*.tsx` | `fe-ekrany` |
 | 3D | `Viewer3D.tsx`, `shapes.ts`, `mech.ts` | `fe-3d` |
 
@@ -19,7 +21,7 @@ description: FE-лід «Майстерні»: як ділити роботу з
 3. Після них — `qa-vizual` (знімки, тема, 390 px), потім `qa-recenzent`.
 
 ## Компоненти (`import { … } from './kit'`)
-Каркас сторінки: `Hero` (темна шапка: бренд, навігація, заголовок, пошук, головна дія) → `Body` → `Surface`/`Card`.
+Екран програми: `<Page cur="#board" title="…" actions={…}>` (з `Page.tsx`) — він сам ставить `Hero`, `Body`, `Surface`, тему й копію даних. Без `title` шапка компактна (замовлення, виріб). `bare` — без білої картки.
 `Button` (primary | secondary | ghost | danger, sm, loading, icon) · `IconButton` (label обовʼязковий; line — з обведенням; tone="bad") · `TextField` (area, type) · `NumberField` (unit, min, max; пише після Enter або виходу з поля) · `Select` · `Switch` · `Checkbox` · `Segmented` · `Tabs` · `SearchField` · `Avatar` · `Table` (вибір рядків) + `ActionBar` (плаваюча панель дій над вибраним) · `Glass` · `Card` · `Stat` · `Badge` (tone: ok, warn, bad, accent, violet, mint, peach) · `Note` · `Empty` · `Sheet` · `toast()` + `<Toasts/>` · `useForm(init, rules)` · `ThemeSwitch`.
 Правила полів: `need`, `range(min, max, unit)`, `phoneUA`, `email`, `maxLen(n)`, `parseNum`.
 
@@ -34,9 +36,12 @@ const f = useForm({ name: '', phone: '' }, { name: [need], phone: [need, phoneUA
 Помилку видно після виходу з поля або спроби зберегти; фокус стає на перше хибне поле.
 
 ## Правила
-- Класи `k-*`, тон `t-*`. Старий `style.css` і `bits.tsx` — до переведення екранів; нові екрани їх не беруть.
+- Класи `k-*`, тон `t-*`.
 - Одна головна дія (primary) на екрані. Кнопка називає дію.
 - Картки суцільні (`--k-surface`); скло — для того, що пливе поверх: вікна, панель дій, повідомлення, елементи в шапці. Друк чорно-білий, як був.
-- Етапи замовлення мають сталі тони: замір — violet, проєкт — accent, виробництво — peach, монтаж — mint, готово — ok.
+- Етапи замовлення мають сталі тони — лише з `STATUS_TONE` у `Page.tsx`, не задавати вручну.
+- `bits.tsx` (`Num`, `Sel`, `Txt`, `Chk`, `Modal`, `CopyBtn`) — тонкі обгортки над kit для старих екранів. Новий код бере kit напряму.
+- Старі класи (`.b`, `.card`, `.tabs`, `.seg`, `.t`…) малює `legacy.css`. Переводячи екран на kit, прибери його правила звідти. Документи `.doc`, `.book`, `.dwg` на екрані — білий аркуш у будь-якій темі; друк — `style.css`, не чіпати.
+- E2E шукають поля за підписом: `field(page, 'Ширина ніші')` з `tests/e2e/helpers.ts`.
 - Ширина 390 px без горизонтальної прокрутки, обидві теми, `prefers-reduced-motion` і `prefers-reduced-transparency` враховано в токенах.
 - Референс вигляду: `docs/ref/crm-leads-list.png`. Ідеї: Mobbin (MCP `mobbin`, якщо підключено). Беремо патерн, а не чужий бренд.

@@ -78,10 +78,10 @@ export const Note = ({ tone, children }: { tone?: Tone; children: ReactNode }) =
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="k-empty"><b>{title}</b>{children}</div>;
 
 /* ── Каркас ─────────────────────────────────────────── */
-/** Темна шапка: бренд, навігація-пігулки, заголовок і дії праворуч. Вміст іде в <Body>, він заходить на шапку. */
-export function Hero({ brand = 'Майстерня', nav, current, title, actions, tools }: { brand?: ReactNode; nav: readonly (readonly [string, string])[]; current: string; title: ReactNode; actions?: ReactNode; tools?: ReactNode }) {
-  return <header className="k-hero"><div className="k-hero-top"><a className="k-brand" href={nav[0]?.[0] || '#'}>{brand}</a><nav className="k-nav" aria-label="Розділи">{nav.map(([h, n]) => <a key={h} href={h} aria-current={h === current ? 'page' : undefined}>{n}</a>)}</nav>{tools}</div>
-    <div className="k-hero-row"><h1>{title}</h1>{actions}</div></header>;
+/** Темна шапка: бренд, навігація-пігулки, заголовок і дії праворуч. Без заголовка — компактна. Вміст іде в <Body>, він заходить на шапку. */
+export function Hero({ brand = 'Майстерня', nav, current, title, actions, tools }: { brand?: ReactNode; nav: readonly (readonly [string, string])[]; current: string; title?: ReactNode; actions?: ReactNode; tools?: ReactNode }) {
+  return <header className={cx('k-hero np', !title && 'compact')}><div className="k-hero-top"><a className="k-brand" href={nav[0]?.[0] || '#'}>{brand}</a><nav className="k-nav" aria-label="Розділи">{nav.map(([h, n]) => <a key={h} href={h} aria-current={h === current ? 'page' : undefined}>{n}</a>)}</nav>{tools}</div>
+    {title ? <div className="k-hero-row"><h1>{title}</h1>{actions}</div> : actions && <div className="k-hero-row">{actions}</div>}</header>;
 }
 export const Body = ({ children }: { children: ReactNode }) => <main className="k-body">{children}</main>;
 export const Surface = ({ children, className }: { children: ReactNode; className?: string }) => <section className={cx('k-sheet-main', className)}>{children}</section>;

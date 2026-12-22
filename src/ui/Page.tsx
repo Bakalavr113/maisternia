@@ -1,0 +1,23 @@
+// Каркас кожного екрана програми: темна шапка з навігацією й спільними інструментами, під нею вміст білою карткою.
+import type { ReactNode } from 'react';
+import type { Status } from '../domain/types';
+import { save } from '../domain/exporters';
+import { getDb, restore, useReady } from '../store';
+import { Body, Hero, Note, Surface, ThemeSwitch, toast } from './kit';
+
+export const NAV = [['#board', 'Замовлення'], ['#clients', 'Клієнти'], ['#cat', 'Каталог'], ['#sklad', 'Склад']] as const;
+/** Сталі кольори етапів замовлення: однакові на дошці, у таблицях і на картках. */
+export const STATUS_TONE: Record<Status, 'info' | 'violet' | 'accent' | 'mint' | 'peach' | 'ok' | 'bad'> = { lead: 'info', measure: 'violet', design: 'accent', offer: 'accent', agreed: 'mint', production: 'peach', assembly: 'mint', done: 'ok', lost: 'bad' };
+
+function Tools() {
+  const backup = () => save(`maisternia ${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(getDb()), 'application/json');
+  return <><ThemeSwitch /><button type="button" className="k-btn sm secondary" onClick={backup}>Копія даних</button>
+    <label className="k-btn sm secondary file">Відновити<input type="file" accept=".json" aria-label="Відновити з резервної копії" onChange={async e => { const f = e.target.files?.[0]; if (!f) return; try { restore(await f.text()); toast('Дані відновлено', 'ok') } catch { toast('Файл не схожий на резервну копію, дані не змінено', 'bad') } e.target.value = '' }} /></label></>;
+}
+
+/** title — для списків; у замовленні й виробі шапка компактна, заголовок усередині екрана. bare — без білої картки (свої картки всередині). */
+export function Page({ cur, title, actions, children, bare }: { cur: string; title?: ReactNode; actions?: ReactNode; children: ReactNode; bare?: boolean }) {
+  const ready = useReady();
+  return <><Hero nav={NAV} current={cur} title={title} actions={actions} tools={<Tools />} />
+    <Body>{ready !== 'ok' && <Note tone="bad">{ready}</Note>}{bare ? children : <Surface>{children}</Surface>}</Body></>;
+}
