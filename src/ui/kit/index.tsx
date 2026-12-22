@@ -5,7 +5,7 @@ import { getMode, setMode, type Mode } from './theme';
 export * from './validate'; export * from './theme';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
-type Tone = 'ok' | 'warn' | 'bad' | 'accent' | 'info';
+type Tone = 'ok' | 'warn' | 'bad' | 'accent' | 'info' | 'violet' | 'mint' | 'peach';
 
 /* ── Кнопки ─────────────────────────────────────────── */
 type BtnP = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; size?: 'md' | 'sm'; loading?: boolean; icon?: ReactNode; wide?: boolean };
@@ -14,8 +14,8 @@ export function Button({ variant = 'secondary', size = 'md', loading, icon, wide
   return <button type={type} className={cx('k-btn', variant, size === 'sm' && 'sm', wide && 'wide', className)} disabled={disabled || loading} aria-busy={loading || undefined} {...p}>{loading ? <i className="k-spin" aria-hidden="true" /> : icon}{children}</button>;
 }
 /** Кнопка-значок: підпис обовʼязковий, його читає екранний диктор і показує підказка. */
-export const IconButton = ({ label, size, className, children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; size?: 'sm' }) =>
-  <button type="button" className={cx('k-icon', size, className)} aria-label={label} title={label} {...p}>{children}</button>;
+export const IconButton = ({ label, size, line, tone, className, children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; size?: 'sm'; line?: boolean; tone?: 'bad' }) =>
+  <button type="button" className={cx('k-icon', size, line && 'line', tone && 't-' + tone, className)} aria-label={label} title={label} {...p}>{children}</button>;
 
 /* ── Поле: підпис, підказка, помилка ───────────────── */
 type FieldP = { label: string; hint?: string; error?: string | null; required?: boolean; className?: string };
@@ -70,12 +70,42 @@ export function Tabs<T extends string>({ label, value, tabs, onChange }: { label
 export const Glass = ({ strong, className, children, as: As = 'div', ...p }: { strong?: boolean; className?: string; children: ReactNode; as?: 'div' | 'section' | 'aside' | 'nav' | 'header' | 'article' } & React.HTMLAttributes<HTMLElement>) =>
   <As className={cx('k-glass', strong && 'strong', className)} {...p}>{children}</As>;
 export const Card = ({ title, actions, children, className }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) =>
-  <Glass as="section" className={cx('k-card', className)}>{(title || actions) && <header>{title && <h3>{title}</h3>}{actions}</header>}{children}</Glass>;
+  <section className={cx('k-sheet-main k-card', className)}>{(title || actions) && <header>{title && <h3>{title}</h3>}{actions}</header>}{children}</section>;
 export const Stat = ({ label, value, note, tone }: { label: string; value: ReactNode; note?: string; tone?: 'ok' | 'warn' | 'bad' }) =>
   <Glass className="k-stat"><span>{label}</span><b>{value}</b>{note && <small className={tone && 't-' + tone}>{note}</small>}</Glass>;
 export const Badge = ({ tone = 'info', children }: { tone?: Tone; children: ReactNode }) => <span className={cx('k-badge', tone !== 'info' && 't-' + tone)}>{children}</span>;
 export const Note = ({ tone, children }: { tone?: Tone; children: ReactNode }) => <div className={cx('k-note', tone && 't-' + tone)} role={tone === 'bad' ? 'alert' : undefined}>{children}</div>;
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="k-empty"><b>{title}</b>{children}</div>;
+
+/* ── Каркас ─────────────────────────────────────────── */
+/** Темна шапка: бренд, навігація-пігулки, заголовок і дії праворуч. Вміст іде в <Body>, він заходить на шапку. */
+export function Hero({ brand = 'Майстерня', nav, current, title, actions, tools }: { brand?: ReactNode; nav: readonly (readonly [string, string])[]; current: string; title: ReactNode; actions?: ReactNode; tools?: ReactNode }) {
+  return <header className="k-hero"><div className="k-hero-top"><a className="k-brand" href={nav[0]?.[0] || '#'}>{brand}</a><nav className="k-nav" aria-label="Розділи">{nav.map(([h, n]) => <a key={h} href={h} aria-current={h === current ? 'page' : undefined}>{n}</a>)}</nav>{tools}</div>
+    <div className="k-hero-row"><h1>{title}</h1>{actions}</div></header>;
+}
+export const Body = ({ children }: { children: ReactNode }) => <main className="k-body">{children}</main>;
+export const Surface = ({ children, className }: { children: ReactNode; className?: string }) => <section className={cx('k-sheet-main', className)}>{children}</section>;
+export function SearchField({ label, value, onChange, placeholder = 'Пошук' }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+  return <label className="k-search"><input type="search" aria-label={label} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M14 14l4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></label>;
+}
+/** Аватар: фото або ініціали; колір з імені, щоб у списку той самий клієнт мав той самий колір. */
+export function Avatar({ name, src }: { name: string; src?: string }) {
+  const ini = name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase(), c = [...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 4;
+  return src ? <img className="k-avatar" src={src} alt="" /> : <span className={cx('k-avatar', c > 0 && 'c' + c)} aria-hidden="true">{ini || '?'}</span>;
+}
+
+/* ── Таблиця ────────────────────────────────────────── */
+export type Col<R> = { key: string; title: string; cell: (r: R) => ReactNode; num?: boolean };
+/** Таблиця з вибором рядків. Вибрані id віддає наверх — над ними зʼявляється <ActionBar>. */
+export function Table<R>({ label, rows, cols, rowId, selected, onSelect }: { label: string; rows: R[]; cols: Col<R>[]; rowId: (r: R) => string; selected?: string[]; onSelect?: (ids: string[]) => void }) {
+  const sel = selected || [], all = rows.length > 0 && rows.every(r => sel.includes(rowId(r)));
+  const tog = (id: string, on: boolean) => onSelect?.(on ? [...sel, id] : sel.filter(x => x !== id));
+  return <div className="k-table-wrap"><table className="k-table" aria-label={label}><thead><tr>{onSelect && <th><label className="k-check"><input type="checkbox" aria-label="Вибрати всі" checked={all} onChange={e => onSelect(e.target.checked ? rows.map(rowId) : [])} /></label></th>}{cols.map(c => <th key={c.key} className={c.num ? 'k-num' : undefined}>{c.title}</th>)}</tr></thead>
+    <tbody>{rows.map(r => { const id = rowId(r), on = sel.includes(id); return <tr key={id} aria-selected={onSelect ? on : undefined}>{onSelect && <td><label className="k-check"><input type="checkbox" aria-label="Вибрати рядок" checked={on} onChange={e => tog(id, e.target.checked)} /></label></td>}{cols.map(c => <td key={c.key} className={c.num ? 'k-num' : undefined}>{c.cell(r)}</td>)}</tr> })}</tbody></table></div>;
+}
+/** Плаваюча темна панель дій над вибраним: «3 вибрано» і кнопки-значки. */
+export const ActionBar = ({ count, children, onClear }: { count: number; children: ReactNode; onClear: () => void }) => count > 0 ?
+  <div className="k-actionbar" role="toolbar" aria-label="Дії з вибраним"><IconButton label="Зняти вибір" size="sm" onClick={onClear}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></IconButton><b>Вибрано: {count}</b>{children}</div> : null;
 
 /* ── Вікно ──────────────────────────────────────────── */
 /** Аркуш поверх екрана: Escape і клік поза ним закривають, фокус іде всередину й повертається назад. */

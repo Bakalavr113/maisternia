@@ -40,3 +40,12 @@ test('вітрина: телефон без горизонтальної про�
   await page.setViewportSize({ width: 390, height: 844 }); await open(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
 });
+
+test('вітрина: вибір рядків показує панель дій', async ({ page }) => {
+  await open(page); const t = page.getByRole('table', { name: 'Приклад замовлень' });
+  await expect(page.getByRole('toolbar', { name: 'Дії з вибраним' })).toHaveCount(0);
+  await t.getByRole('checkbox', { name: 'Вибрати рядок' }).nth(1).check(); await t.getByRole('checkbox', { name: 'Вибрати рядок' }).nth(3).check();
+  await expect(page.getByRole('toolbar')).toContainText('Вибрано: 2');
+  await page.getByRole('button', { name: 'Зняти вибір' }).click(); await expect(page.getByRole('toolbar')).toHaveCount(0);
+  await t.getByRole('checkbox', { name: 'Вибрати всі' }).check(); await expect(page.getByRole('toolbar')).toContainText('Вибрано: 5');
+});

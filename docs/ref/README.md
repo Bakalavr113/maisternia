@@ -2,4 +2,4 @@
 
 Скріншоти, з яких беремо патерни інтерфейсу (не бренд). Ім'я файлу: `джерело-що.png`, у підписі коміту — посилання.
 
-- Customer Journey CRM Dashboard — https://dribbble.com/shots/24659454-Customer-Journey-CRM-Dashboard (скріншот додати сюди)
+- Customer Journey CRM Dashboard — https://dribbble.com/shots/24659454-Customer-Journey-CRM-Dashboard → `crm-leads-list.png`. Взято: темна шапка з навігацією, білі картки поверх неї, синій акцент, пастельні статуси, таблиця з вибором і плаваюча панель дій.

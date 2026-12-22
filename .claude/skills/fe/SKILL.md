@@ -19,7 +19,8 @@ description: FE-лід «Майстерні»: як ділити роботу з
 3. Після них — `qa-vizual` (знімки, тема, 390 px), потім `qa-recenzent`.
 
 ## Компоненти (`import { … } from './kit'`)
-`Button` (primary | secondary | ghost | danger, sm, loading, icon) · `IconButton` (label обовʼязковий) · `TextField` (area, type) · `NumberField` (unit, min, max; пише після Enter або виходу з поля) · `Select` · `Switch` · `Checkbox` · `Segmented` · `Tabs` · `Glass` · `Card` · `Stat` · `Badge` · `Note` · `Empty` · `Sheet` · `toast()` + `<Toasts/>` · `useForm(init, rules)` · `ThemeSwitch`.
+Каркас сторінки: `Hero` (темна шапка: бренд, навігація, заголовок, пошук, головна дія) → `Body` → `Surface`/`Card`.
+`Button` (primary | secondary | ghost | danger, sm, loading, icon) · `IconButton` (label обовʼязковий; line — з обведенням; tone="bad") · `TextField` (area, type) · `NumberField` (unit, min, max; пише після Enter або виходу з поля) · `Select` · `Switch` · `Checkbox` · `Segmented` · `Tabs` · `SearchField` · `Avatar` · `Table` (вибір рядків) + `ActionBar` (плаваюча панель дій над вибраним) · `Glass` · `Card` · `Stat` · `Badge` (tone: ok, warn, bad, accent, violet, mint, peach) · `Note` · `Empty` · `Sheet` · `toast()` + `<Toasts/>` · `useForm(init, rules)` · `ThemeSwitch`.
 Правила полів: `need`, `range(min, max, unit)`, `phoneUA`, `email`, `maxLen(n)`, `parseNum`.
 
 ## Форма
@@ -35,6 +36,7 @@ const f = useForm({ name: '', phone: '' }, { name: [need], phone: [need, phoneUA
 ## Правила
 - Класи `k-*`, тон `t-*`. Старий `style.css` і `bits.tsx` — до переведення екранів; нові екрани їх не беруть.
 - Одна головна дія (primary) на екрані. Кнопка називає дію.
-- Скло — лише в програмі. Друк чорно-білий, як був.
+- Картки суцільні (`--k-surface`); скло — для того, що пливе поверх: вікна, панель дій, повідомлення, елементи в шапці. Друк чорно-білий, як був.
+- Етапи замовлення мають сталі тони: замір — violet, проєкт — accent, виробництво — peach, монтаж — mint, готово — ok.
 - Ширина 390 px без горизонтальної прокрутки, обидві теми, `prefers-reduced-motion` і `prefers-reduced-transparency` враховано в токенах.
-- Ідеї вигляду: Mobbin (MCP `mobbin`, якщо підключено) і `docs/ref/`. Беремо патерн, а не чужий бренд.
+- Референс вигляду: `docs/ref/crm-leads-list.png`. Ідеї: Mobbin (MCP `mobbin`, якщо підключено). Беремо патерн, а не чужий бренд.
