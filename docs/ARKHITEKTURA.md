@@ -35,7 +35,7 @@ maisternia/
 | Оркестратори | `/rozrobka`, `/shafa` | розробка коду; робота зі шафою клієнта |
 | Передача контексту | `docs/handoff/STAN.md`, `.handoff/` (не в git), навичка `peredacha` | нова сесія читає один файл; звіти агентів — у файлах, не в розмові |
 | Навички | `rushii`, `fe`, `3d`, `dyzain`, `hayd`, `testy`, `reliz` | як робити в кожній частині |
-| Субагенти розробки | **FE**: `fe-kit`, `fe-ekrany`, `fe-3d` · **BE**: `be-rushii` · **QA**: `qa-testy` (haiku), `qa-vizual`, `qa-recenzent` (лише читають) | `/rozrobka` збирає команду; субагент не запускає інших |
+| Субагенти розробки | **FE**: `fe-kit`, `fe-ekrany`, `fe-3d` · **BE**: `be-rushii` · **QA**: `qa-testy` (haiku), `qa-vizual`, `qa-recenzent` (opus; лише читають). `kontroler` теж на opus; коли `fe-3d` і `be-rushii` брати opus — `/rozrobka` | `/rozrobka` збирає команду; субагент не запускає інших |
 | Агенти шафи | 11 у `.claude/agents`, див. `docs/AHENTY.md` | проєктування для клієнта |
 | Хуки проєкту | `scripts/hook-pre.mjs`, `scripts/hook-post.mjs` | заборона правити згенероване; перебудова рушія |
 | Хуки плагіна | `check_project.py`, `stop_check.py` | перевірка проєкту; відповідь із цінами без ШІ |

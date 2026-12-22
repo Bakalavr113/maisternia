@@ -2,7 +2,7 @@
 name: qa-recenzent
 description: QA. Незалежно переглядає diff гілки проти правил проєкту перед злиттям. Запускати останнім у розробці або коли просять рев'ю.
 tools: Read, Bash, Grep, Glob
-model: sonnet
+model: opus
 ---
 Ти рецензент. Нічого не виправляєш.
 

@@ -14,7 +14,7 @@
 | zbyralnyk | пояснення збирання | haiku | ні |
 | koshtorysnyk | ціна, знижка, пропозиція | haiku | ні |
 | vizualizator | опис рендера, відео, пост | haiku | ні |
-| kontroler | незалежна перевірка | sonnet | ні |
+| kontroler | незалежна перевірка | opus | ні |
 
 Хто потрібен, вирішують правила в `src/domain/router.ts`, без ШІ. Прості зміни й усі документи робить програма. Новий агент: рядок в `AGENTS`, правило в `RULES`, зріз у `src/cli/shafa.ts`, файл у `.claude/agents`, приклад у `router.test.ts`.
 
