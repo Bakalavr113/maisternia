@@ -11,6 +11,7 @@
 
   --k-wall: radial-gradient(1000px 600px at 100% 0, #e6e3ff 0, transparent 60%), radial-gradient(900px 700px at 0 100%, #e2f1fb 0, transparent 60%), #eceef3;
   --k-base: #eceef3; --k-lane: #f5f6f9;
+  --k-scroll: rgba(60, 60, 67, .3); --k-scroll-2: rgba(60, 60, 67, .5);
   --k-hero: radial-gradient(800px 400px at 85% -20%, rgba(98, 84, 255, .35) 0, transparent 60%), linear-gradient(135deg, #0e0f22 0%, #17173a 55%, #221d52 100%); --k-hero-text: #fff; --k-hero-2: rgba(255, 255, 255, .62); --k-hero-fill: rgba(255, 255, 255, .08); --k-hero-fill-2: rgba(255, 255, 255, .16); --k-hero-line: rgba(255, 255, 255, .16);
   --k-surface: #fff; --k-row-hover: rgba(47, 107, 255, .05); --k-row-on: rgba(47, 107, 255, .08);
   --k-glass: rgba(255, 255, 255, .58); --k-glass-strong: rgba(255, 255, 255, .82); --k-glass-line: rgba(255, 255, 255, .75);
@@ -31,6 +32,7 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
   --k-wall: radial-gradient(1000px 600px at 100% 0, #1d1a44 0, transparent 60%), #0b0b10;
   --k-base: #0b0b10; --k-lane: #111117;
+  --k-scroll: rgba(235, 235, 245, .22); --k-scroll-2: rgba(235, 235, 245, .4);
   --k-hero: radial-gradient(800px 400px at 85% -20%, rgba(98, 84, 255, .3) 0, transparent 60%), linear-gradient(135deg, #07070f 0%, #101028 55%, #19163d 100%);
   --k-surface: #16161d; --k-row-hover: rgba(255, 255, 255, .04); --k-row-on: rgba(77, 133, 255, .14);
   --k-violet: #a89bff; --k-violet-soft: rgba(124, 108, 255, .2); --k-mint: #4fd6bd; --k-mint-soft: rgba(63, 199, 172, .16); --k-peach: #ff9a76; --k-peach-soft: rgba(255, 122, 82, .18);
@@ -48,6 +50,7 @@
 :root[data-theme=dark] {
   --k-wall: radial-gradient(1000px 600px at 100% 0, #1d1a44 0, transparent 60%), #0b0b10;
   --k-base: #0b0b10; --k-lane: #111117;
+  --k-scroll: rgba(235, 235, 245, .22); --k-scroll-2: rgba(235, 235, 245, .4);
   --k-hero: radial-gradient(800px 400px at 85% -20%, rgba(98, 84, 255, .3) 0, transparent 60%), linear-gradient(135deg, #07070f 0%, #101028 55%, #19163d 100%);
   --k-surface: #16161d; --k-row-hover: rgba(255, 255, 255, .04); --k-row-on: rgba(77, 133, 255, .14);
   --k-violet: #a89bff; --k-violet-soft: rgba(124, 108, 255, .2); --k-mint: #4fd6bd; --k-mint-soft: rgba(63, 199, 172, .16); --k-peach: #ff9a76; --k-peach-soft: rgba(255, 122, 82, .18);

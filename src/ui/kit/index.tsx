@@ -147,12 +147,15 @@ export const ActionBar = ({ count, children, onClear }: { count: number; childre
 
 /* ── Вікно ──────────────────────────────────────────── */
 /** Аркуш поверх екрана: Escape і клік поза ним закривають, фокус іде всередину й повертається назад. */
+/** Блок прокрутки сторінки під вікнами. Лічильник: два вікна — одне блокування; знімається, коли закрите останнє (будь-яким способом, бо в прибиранні ефекту). */
+let locks = 0;
+function lockScroll() { if (locks++ === 0) document.documentElement.classList.add('k-locked'); return () => { if (--locks === 0) document.documentElement.classList.remove('k-locked') } }
 export function Sheet({ title, onClose, children, footer, wide }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null), id = useId();
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null, f = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    addEventListener('keydown', f); (ref.current?.querySelector<HTMLElement>('input,select,textarea,button:not(.k-icon)') || ref.current)?.focus();
-    return () => { removeEventListener('keydown', f); back?.focus?.() };
+    addEventListener('keydown', f); (ref.current?.querySelector<HTMLElement>('input,select,textarea,button:not(.k-icon)') || ref.current)?.focus(); const unlock = lockScroll();
+    return () => { removeEventListener('keydown', f); unlock(); back?.focus?.() };
   }, []);
   return <div className="k-scrim" onPointerDown={e => e.target === e.currentTarget && onClose()}>
     <div ref={ref} tabIndex={-1} className={cx('k-sheet k-glass strong', wide && 'wide')} role="dialog" aria-modal="true" aria-labelledby={id}>
