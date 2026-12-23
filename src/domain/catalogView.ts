@@ -30,7 +30,7 @@ export type Sort = 'name' | 'cheap' | 'dear' | 'fresh';
 export const SORTS: [Sort, string][] = [['name', 'За назвою'], ['cheap', 'Спершу дешевші'], ['dear', 'Спершу дорожчі'], ['fresh', 'Свіжі ціни першими']];
 export function sortItems(L: CatalogItem[], s: Sort): CatalogItem[] {
   const by: Record<Sort, (a: CatalogItem, b: CatalogItem) => number> = {
-    name: (a, b) => a.name.localeCompare(b.name, 'uk'),
+    name: (a, b) => a.name.localeCompare(b.name, 'uk', { numeric: true }),
     cheap: (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity),
     dear: (a, b) => a.price == null ? 1 : b.price == null ? -1 : b.price - a.price,
     fresh: (a, b) => (b.checked || '').localeCompare(a.checked || ''),

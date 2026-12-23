@@ -34,6 +34,6 @@ describe('сортування', () => {
   });
   it('свіжі ціни першими; назва — за абеткою', () => {
     expect(sortItems(L, 'fresh').map(c => c.id)).toEqual(['c', 'd', 'a', 'b']);
-    expect(sortItems([b('я', {}), b('а', {})], 'name').map(c => c.id)).toEqual(['а', 'я']);
+    expect(sortItems([b('я', {}), b('а', {})], 'name').map(c => c.id)).toEqual(['а', 'я']); expect(sortItems([b('Дуб 10', {}), b('Дуб 2', {})], 'name').map(c => c.id)).toEqual(['Дуб 2', 'Дуб 10']);
   });
 });

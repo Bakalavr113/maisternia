@@ -7,18 +7,27 @@ const UA = 'Maisternia/0.2 (vnutrishnii kataloh maisterni)';
 export const net: Net = { sleep: ms => new Promise(r => setTimeout(r, ms)), async get(u) { const r = await fetch(u, { headers: { 'user-agent': UA, accept: 'text/html,image/*,application/pdf' }, redirect: 'follow', signal: AbortSignal.timeout(25000) }); const b = new Uint8Array(await r.arrayBuffer()); return { status: r.status, type: r.headers.get('content-type') || '', bytes: b, text: /html|text/.test(r.headers.get('content-type') || '') ? new TextDecoder().decode(b) : '', retry: +(r.headers.get('retry-after') || 0) } } };
 export function robots(txt: string): (u: string) => boolean { const R: { ok: boolean; re: RegExp; n: number }[] = []; let on = false, was = false; for (const l of txt.split(/\r?\n/)) { const m = l.replace(/#.*/, '').match(/^\s*([a-z-]+)\s*:\s*(.*?)\s*$/i); if (!m) continue; const k = m[1].toLowerCase(); if (k === 'user-agent') { on = was ? on || m[2] === '*' : m[2] === '*'; was = true; continue } was = false; if (on && (k === 'disallow' || k === 'allow') && m[2]) R.push({ ok: k === 'allow', n: m[2].length, re: new RegExp('^' + m[2].replace(/^\*/, '/*').replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$')) }) } return u => { const x = new URL(u), p = x.pathname + x.search, H = R.filter(r => r.re.test(p)).sort((a, b) => b.n - a.n || +b.ok - +a.ok); return !H.length || H[0].ok } }
 class Stop extends Error {}
+export type Store = 'tovary' | 'dovidnyk';
 export class Crawler {
-  state = blank(); private halt = false; private allow = new Map<string, (u: string) => boolean>(); private last = 0; private file: string; private memo: CatalogItem[] | null = null;
+  state = blank(); private halt = false; private allow = new Map<string, (u: string) => boolean>(); private last = 0; private memo: Partial<Record<Store, CatalogItem[]>> = {};
   private dir: string; private n: Net; private pause: number;
-  constructor(dir: string, n: Net = net, pause = 1800) { this.dir = dir; this.n = n; this.pause = pause; this.file = path.join(dir, 'tovary.json') }
-  items(): CatalogItem[] { if (!this.memo) { try { this.memo = JSON.parse(fs.readFileSync(this.file, 'utf8')) } catch { this.memo = [] } } return this.memo! }
-  private save(f: CatalogItem[]) { const r = mergeViyar(this.items(), f); this.memo = r.cat; this.state.added += r.added; this.state.updated += r.updated; this.state.price.push(...r.price); fs.mkdirSync(this.dir, { recursive: true }); fs.writeFileSync(this.file + '.tmp', JSON.stringify(r.cat)); fs.renameSync(this.file + '.tmp', this.file) }
+  constructor(dir: string, n: Net = net, pause = 1800) { this.dir = dir; this.n = n; this.pause = pause }
+  /** tovary — товари, взяті в каталог (з характеристиками); dovidnyk — увесь вибір розділів, лише зі сторінок списків. */
+  items(w: Store = 'tovary'): CatalogItem[] { if (!this.memo[w]) { try { this.memo[w] = JSON.parse(fs.readFileSync(path.join(this.dir, w + '.json'), 'utf8')) } catch { this.memo[w] = [] } } return this.memo[w]! }
+  private save(f: CatalogItem[], w: Store = 'tovary') { const r = mergeViyar(this.items(w), f), file = path.join(this.dir, w + '.json'); this.memo[w] = r.cat; this.state.added += r.added; this.state.updated += r.updated; this.state.price.push(...r.price); fs.mkdirSync(this.dir, { recursive: true }); fs.writeFileSync(file + '.tmp', JSON.stringify(r.cat)); fs.renameSync(file + '.tmp', file) }
   stop() { this.halt = true }
   private async load(u: string) {
     if (this.halt) throw new Stop('Зупинено'); const x = new URL(u); if (x.protocol !== 'https:' || !/^(files\.)?viyar\.ua$|^viyarua-www-prod\.s3\.[a-z0-9.-]+amazonaws\.com$/.test(x.hostname)) throw new Stop('Адреса не ВіЯру');
     if (!this.allow.has(x.host)) { const r = await this.n.get(`https://${x.host}/robots.txt`); if (r.status >= 500) throw new Stop('Сайт не віддає robots.txt, спробуйте пізніше'); this.allow.set(x.host, r.status === 200 && r.text ? robots(r.text) : () => true) } if (!this.allow.get(x.host)!(u)) { this.state.skipped.push(u + ': закрито robots.txt'); return null }
     const w = this.last + this.pause + Math.random() * 700 - Date.now(); if (w > 0) await this.n.sleep(w); this.last = Date.now(); let r = await this.n.get(u); if (r.status === 503 || r.status === 429) { await this.n.sleep(Math.min(60, r.retry || 20) * 1000); r = await this.n.get(u) }
     if (r.status === 401 || r.status === 403 || r.status === 429 || r.status === 503) throw new Stop(`ВіЯр відмовив (${r.status}). Далі не йду: візьміть «Скачати прайс» на сторінці розділу або попросіть файл у менеджера.`); if (/challenge-platform|cf-chl|captcha/i.test(r.text.slice(0, 6000)) && !/<main/i.test(r.text)) throw new Stop('ВіЯр просить підтвердити, що ви людина. Далі не йду: візьміть «Скачати прайс» на сторінці розділу.'); if (r.status === 404) { this.state.skipped.push(u + ': немає сторінки'); return null } if (r.status !== 200) { this.state.skipped.push(`${u}: ${r.status}`); return null } return r;
+  }
+  /** Довідник: усі сторінки розділів, лише списки (назва, код, ціна, посилання). Сторінки товарів не відкриває. */
+  async index(bases: string[], o: { today: string; maxPages?: number }): Promise<State> {
+    if (this.state.running) throw new Error('Обхід уже йде'); this.state = { ...blank(), running: true, what: 'довідник', at: o.today }; this.halt = false; const S = this.state;
+    try { for (const raw of bases) { const base = raw.replace(/([^/])$/, '$1/'); if (!isCat(base)) throw new Stop('Не розділ каталогу: ' + raw); const sec = slug(base); let r = await this.load(base); if (!r) continue; const last = Math.min(o.maxPages || 120, parseList(r.text).last); S.pages += last;
+      for (let p = 1; r; ) { S.page++; const L = parseList(r.text).items; S.found += L.length; this.save(L.map(x => toItem(x, sec, o.today)), 'dovidnyk'); S.done += L.length; if (++p > last) break; r = await this.load(`${base}page-${p}/`) } } }
+    catch (e) { S.error = e instanceof Stop ? e.message : 'Мережа: ' + (e as Error).message } finally { S.running = false; S.skipped = S.skipped.slice(0, 50); S.price = S.price.slice(0, 100) } return S;
   }
   /** Товар або розділ. details — заходити в кожен товар по характеристики, фото й PDF. */
   async run(raw: string, o: { pages?: number; details?: boolean; today: string }): Promise<State> {
