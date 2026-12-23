@@ -42,3 +42,12 @@ describe('ціни мого каталогу з довідника', () => {
     expect(db.catalog.find(x => x.code === '236510')).toMatchObject({ price: 2700, checked: '2027-01-02' });
   });
 });
+
+describe('збої мережі', () => {
+  it('сторінка, що не відповіла, — повтор, потім пропуск, а обхід іде далі', async () => {
+    const M: Record<string, string> = { [B + 'podemniki/']: list(card('a1', 'A', '1001', '1.00'), 3), [B + 'podemniki/page-3/']: list(card('a3', 'C', '1003', '3.00'), 3) };
+    let hits = 0; const n: Net = { sleep: async () => {}, get: async u => { if (u.endsWith('robots.txt')) return { status: 200, text: RB, type: 'text/plain' }; if (u.endsWith('page-2/')) { hits++; throw new Error('The operation was aborted due to timeout') } return { status: 200, text: M[u], type: 'text/html' } } };
+    const s = await new Crawler(tmp(), n, 0).index([B + 'podemniki/'], { today: '2026-12-23' });
+    expect(hits).toBe(2); expect(s).toMatchObject({ error: '', done: 2 }); expect(s.skipped[0]).toMatch(/page-2.*мережа/);
+  });
+});
