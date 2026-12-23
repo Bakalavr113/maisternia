@@ -44,3 +44,19 @@ describe('марка за лінійкою', () => {
     expect(brandOf('Завіса Clip-On P2O, 110°, накладна, нікель, Muller Profi Line')).toBe('Muller');
   });
 });
+
+describe('товщина плити з назви й адреси (живі приклади ВіЯру, 23.12.2026)', () => {
+  const t = (name: string, slug: string) => toItem({ url: `https://viyar.ua/ua/catalog/${slug}/`, name, code: '1', price: 1, unit: 'лист' }, 'dsp', '2026-12-23').thickness;
+  it.each([
+    ['Egger U216 Камель бежевий (Каме) ST9', 'dsp-egger-u-216-st9-kamel-bezheviy-kame-2800kh2070kh10-mm', 10],
+    ['Kronospan 3025 PR Дуб Сонома світлий', 'kronospan_3025_pr_dub_sonoma_svet_2800_2070_18', 18],
+    ['Egger H3326 Дуб Гладстоун сіро-бежевий ST28', 'egger_h3326_st28_dub_gladstoun_sero_bezhevyy_18_6_mm', 18],
+    ['Egger U104 Алебастр білий ST9', 'egger_u_104_alebastr_alebastr_belyy_st9_10mm', 10],
+    ['CLEAF Pembroke/Maloja S126 Бук білий 2800х2070х8-8,8 мм', 'cleaf_pembroke_maloja_buk_belyy_s126_2800kh2070kh8_8_8mm', 8],
+    ['Egger Flammex W1000 Білий преміум ST38 2800x2070x18,6', 'dsp-lam-egger-flammex-w1000-biliy-premium-st38-2800x2070x18-6', 18],
+    ['SAVIOLA Blunt/Blunt T08 Мармур Потагонія', 'dsp_saviola_blunt_blunt_t08_mramor_potagoniya_2800kh2120x8_mm', 8],
+    ['CLEAF Yosemite S013 Дерево морене (товщина 18-18.6мм)', 'x', 18],
+    ['Egger U755 Гавана сірий ST9 NEW', 'dsp-lam-egger-u755-gavana-siriy-st9-new-2800kh20270kh18mm', 18], // помилка в адресі ВіЯру
+    ['Kronospan K349 RT Шовковий камінь вологост. P3 NEW', 'dsp-lam-kronospan-k349-rt-shovkoviy-kamin-vologost-p3-new', undefined], // ніде немає — «невідомо»
+  ])('%s', (name, slug, th) => expect(t(name, slug)).toBe(th));
+});
