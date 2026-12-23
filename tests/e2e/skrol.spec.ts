@@ -5,7 +5,7 @@ const locked = (page: import('@playwright/test').Page) => page.evaluate(() => ge
 test('свій повзунок прокрутки: правило є, повзунок із токена теми', async ({ page }) => {
   // Playwright запускає Chromium з --hide-scrollbars, тож ширину смуги тут не виміряти — перевіряємо правила.
   await page.goto(APP);
-  const r = await page.evaluate(() => { const out: Record<string, string> = {}; for (const sh of Array.from(document.styleSheets)) for (const x of Array.from(sh.cssRules) as CSSStyleRule[]) if (x.selectorText?.startsWith('::-webkit-scrollbar')) out[x.selectorText] = x.style.width || x.cssText; return out });
+  const r = await page.evaluate(() => { const out: Record<string, string> = {}; for (const sh of Array.from(document.styleSheets)) for (const x of Array.from(sh.cssRules) as CSSStyleRule[]) if (x.selectorText?.startsWith('::-webkit-scrollbar')) out[x.selectorText] = x.style.width || x.style.backgroundColor; return out });
   expect(r['::-webkit-scrollbar']).toBe('12px'); expect(r['::-webkit-scrollbar-thumb']).toContain('var(--k-scroll)');
 });
 
