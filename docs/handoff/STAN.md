@@ -1,8 +1,8 @@
 # Стан на 23.12.2026
 
 ## Гілки
-main = 8f04ac6 — kit на всіх екранах, дошка kanban, тема лише системна, свій повзунок, вікна блокують прокрутку; облік «Гроші» лише в домені (`src/domain/money.ts`, без екранів).
-Відкрита: `katalog-dani` — дата й історія цін каталогу (`src/domain/prices.ts`), чекає «так».
+main = 6b1234b — каталог: ціна з датою й історія цін; kit на всіх екранах, дошка kanban, тема лише системна, свій повзунок, вікна блокують прокрутку; облік «Гроші» лише в домені (`src/domain/money.ts`, без екранів).
+Відкрита: `katalog-vyhliad` — сітка/таблиця, фільтри з кількістю (`src/domain/catalogView.ts`), сортування, вікно товару; чекає «так». Каталог крок 1 (дата й історія цін) — у main.
 
 ## Зроблено нещодавно
 - `src/ui/kit`: токени (світла/темна тема, референс `docs/ref/crm-leads-list.png`), Button, LinkButton, FileButton, IconButton, TextField, NumberField, Select, Switch, Checkbox, Segmented, Tabs, TabLinks, Chip/ChipGroup, Menu, Slider, Card (selected), Disclosure, Tile, Stat, Badge, Note, Empty, Table+ActionBar, Sheet, toast, useForm, Hero/Body/Surface, ThemeSwitch. Вітрина `#kit`.
