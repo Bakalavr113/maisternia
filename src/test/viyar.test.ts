@@ -28,3 +28,18 @@ describe('посилання в чаті редактора', () => {
   it('плита: питає куди, не 18 мм не ставить', () => { expect(go(mk({ kind: 'board', thickness: 18 })).alts.map((a: Alt) => a.label)).toEqual(['На фасади', 'На корпус']); expect(go(mk({ kind: 'board', thickness: 10 })).alts).toEqual([]) });
   it('завісу без схеми на шафу не ставить', () => { const a = go(mk({ kind: 'hinge' })); expect(a.item).toBeNull(); expect(a.text).toMatch(/отвори цієї моделі невідомі/) });
 });
+
+describe('назва з картки списку', () => {
+  // Будова картки ЛДСП знята з viyar.ua 23.12.2026: у посиланні на фото — значок «єВідновлення»; повна назва — в data-gtm-item-name.
+  const dsp = `<html><body><main><div><div><a href="/ua/catalog/kronospan_9455_pr_orekh_gvarneri_2800kh2070kh16_mm/" data-gtm-item-id="29699" data-gtm-item-name="ДСП лам. Kronospan 9455 PR Горіх Гварнері"><img alt="ДСП лам. Kronospan 9455 PR Горіх Гварнері"><span><span class="first-letter:lowercase">єВідновлення</span></span></a></div><div><a href="/ua/catalog/kronospan_9455_pr_orekh_gvarneri_2800kh2070kh16_mm/" data-gtm-item-name="ДСП лам. Kronospan 9455 PR Горіх Гварнері">ДСП лам. Kronospan 9455 PR Горіх Гварнері 2800х2070х16 мм</a><div>29699<span class="i">\ue000</span></div><div><div>3&nbsp;737.76<span>₴ / лист</span></div></div></div></div></main></body></html>`;
+  it('значок на фото не стає назвою', () => {
+    const r = parseList(dsp).items[0];
+    expect(r).toMatchObject({ code: '29699', price: 3737.76, unit: 'лист' }); expect(r.name).toMatch(/^ДСП лам\. Kronospan 9455 PR Горіх Гварнері/);
+    expect(toItem(r, 'dsp', '2026-12-23')).toMatchObject({ kind: 'board', brand: 'Kronospan', thickness: 16 });
+  });
+  it('оновлення виправляє зіпсовану назву товару з ВіЯру, а свою — ні', () => {
+    const bad = { ...toItem(parseList(dsp).items[0], 'dsp', '2026-12-20'), name: 'єВідновлення', thickness: undefined }, fresh = toItem(parseList(dsp).items[0], 'dsp', '2026-12-23');
+    expect(mergeViyar([bad], [fresh]).cat[0]).toMatchObject({ name: fresh.name, thickness: 16 });
+    expect(mergeViyar([{ ...bad, src: undefined, name: 'Моя назва' }], [fresh]).cat[0].name).toBe('Моя назва');
+  });
+});

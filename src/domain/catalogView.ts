@@ -1,9 +1,9 @@
 /** Фільтри й сортування каталогу: які варіанти показати й скільки товарів у кожному. */
-import type { CatalogItem } from './types';
+import type { CatalogItem } from './types'; import { knownBrand } from './viyar';
 
 type Kind = CatalogItem['kind'];
 interface Facet { id: string; label: string; of: (c: CatalogItem) => string | null }
-const brand: Facet = { id: 'brand', label: 'Виробник', of: c => c.brand || null };
+const NONE = 'Не вказано', brand: Facet = { id: 'brand', label: 'Виробник', of: c => knownBrand(c) ? c.brand : NONE };
 const type: Facet = { id: 'type', label: 'Тип', of: c => c.sub || null };
 const FACETS: Record<Kind, Facet[]> = {
   board: [brand, { id: 'thick', label: 'Товщина', of: c => c.thickness ? `${c.thickness} мм` : null }, { id: 'grain', label: 'Малюнок', of: c => c.grain ? 'Деревина' : 'Однотонні' }],
@@ -21,7 +21,7 @@ export function facetsOf(kind: Kind, L: CatalogItem[], a: Active) {
   return FACETS[kind].map(f => {
     const n = new Map<string, number>(), all = new Set<string>();
     for (const c of L) { const v = f.of(c); if (!v) continue; all.add(v); if (pass(c, FACETS[kind], a, f.id)) n.set(v, (n.get(v) || 0) + 1) }
-    const options = [...all].map(v => [v, n.get(v) || 0] as [string, number]).sort((x, y) => isNaN(num(x[0])) || isNaN(num(y[0])) ? x[0].localeCompare(y[0], 'uk') : num(x[0]) - num(y[0]));
+    const options = [...all].map(v => [v, n.get(v) || 0] as [string, number]).sort((x, y) => x[0] === NONE ? 1 : y[0] === NONE ? -1 : isNaN(num(x[0])) || isNaN(num(y[0])) ? x[0].localeCompare(y[0], 'uk') : num(x[0]) - num(y[0]));
     return { id: f.id, label: f.label, options };
   }).filter(f => f.options.length > 1);
 }
