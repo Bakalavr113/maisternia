@@ -40,7 +40,7 @@ maisternia/
 | Хуки проєкту | `scripts/hook-pre.mjs`, `scripts/hook-post.mjs` | заборона правити згенероване; перебудова рушія |
 | Хуки плагіна | `check_project.py`, `stop_check.py` | перевірка проєкту; відповідь із цінами без ШІ |
 | Плагіни | `shafy-pid-viyar@maisternia`, `superpowers` | у `.claude/settings.json`, вмикаються для всіх, хто відкриє репо |
-| MCP | за потреби, див. `docs/INSTRUMENTY.md`; Mobbin — референси екранів | кожен займає місце в розмові |
+| MCP | за потреби, див. `docs/INSTRUMENTY.md` | кожен займає місце в розмові |
 
 ## Перевірки перед злиттям
 `npm run check` локально; на GitHub те саме плюс 150 випадкових шаф через `validate.py`.
