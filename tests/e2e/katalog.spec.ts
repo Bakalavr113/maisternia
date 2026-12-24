@@ -95,3 +95,10 @@ test('каталог: фільтр ціни й дати ціни; сторінк
   await sc.hover(); await page.mouse.wheel(0, 600); await expect.poll(() => sc.evaluate(e => e.scrollTop)).toBeGreaterThan(0); expect(await page.evaluate(() => scrollY)).toBe(0);
   await page.getByRole('link', { name: 'Замовлення' }).click(); await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden');
 });
+
+for (const w of [1180, 1440]) test(`каталог ${w} px: без горизонтальної прокрутки ні в сітці, ні в таблиці`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: 800 }); await page.goto(APP + '#cat');
+  for (const v of ['Сітка', 'Таблиця']) { await page.getByRole('radio', { name: v }).click();
+    const over = await page.evaluate(() => [...document.querySelectorAll('.k-cat, .k-cat-main, .k-cat-scroll, .k-table-wrap, .k-side-wrap')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.className));
+    expect(over, v).toEqual([]); }
+});

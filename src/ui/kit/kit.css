@@ -150,7 +150,8 @@
 /* Каталог на комп'ютері: сторінка стоїть, панель і товари гортаються окремо */
 @media screen { html.k-fixed { overflow: hidden } }
 .k-cat.fixed { align-items: stretch } .k-cat.fixed > * { min-height: 0 } .k-cat.fixed .k-side-wrap { overflow-y: auto } .k-cat.fixed .k-side { position: static; max-height: none; overflow: visible; padding: 2px var(--k-sp-4) var(--k-sp-4) 2px }
-.k-cat.fixed .k-cat-main { height: 100% } .k-cat.fixed .k-cat-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 2px; margin: -2px }
+.k-cat.fixed .k-cat-main { height: 100% } .k-cat.fixed .k-cat-scroll { flex: 1; min-height: 0; overflow: hidden auto; padding: 2px }
+.k-cat .k-table-wrap { margin: 0 } .k-cat .k-table td { white-space: normal } .k-cat .k-table td.k-num, .k-cat .k-table td:last-child { white-space: nowrap }
 .k-cat-scroll { display: flex; flex-direction: column; gap: var(--k-sp-3) } .k-cat-scroll > * { margin: 0 } .k-cat-scroll > .k-btn { align-self: center }
 @media (prefers-reduced-motion: reduce) { .k-cat, .k-side-wrap { transition: none } }
 .k-cat-main { display: flex; flex-direction: column; gap: var(--k-sp-3); min-width: 0 } .k-cat-main > * { margin: 0 } .k-stack { display: flex; flex-direction: column; gap: var(--k-sp-3) }
