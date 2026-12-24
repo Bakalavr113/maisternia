@@ -3,9 +3,10 @@ import type { CatalogItem, Db, Item } from './types';
 import { SEED } from './catalog';
 import { pushOf, slideOf } from './calc';
 
-const uses = (it: Item, id: string) => it.body === id || it.front === id || it.handle?.itemId === id || pushOf(it) === id || slideOf(it) === id || it.extras.some(x => x.itemId === id);
+/** Які товари каталогу стоять у виробі. */
+export const usedIds = (it: Item) => [...new Set([it.body, it.front, it.handle?.itemId, pushOf(it), slideOf(it), ...it.extras.map(x => x.itemId)].filter((x): x is string => !!x))];
 /** Де стоїть товар: назви виробів. */
-export const usage = (db: Db, id: string) => db.items.filter(i => uses(i, id)).map(i => i.name || i.code);
+export const usage = (db: Db, id: string) => db.items.filter(i => usedIds(i).includes(id)).map(i => i.name || i.code);
 export const visible = (L: CatalogItem[]) => L.filter(c => !c.hidden);
 const base = (c: CatalogItem) => !!c.src || SEED.some(s => s.id === c.id);
 /** Свій товар зникає зовсім; базовий і з ВіЯру — ховається (інакше повернеться з оновленням), його можна відновити. */

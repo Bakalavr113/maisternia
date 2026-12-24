@@ -39,3 +39,10 @@ describe('ще фільтри й сортування', () => {
     expect(sortItems(L, 'old').map(c => c.id)).toEqual(['c', 'b', 'a', 'd']);
   });
 });
+
+describe('модель товару після перезавантаження', () => {
+  it('базовий товар з паспортом не замінюється чистим із SEED', () => {
+    const s0 = SEED[0], re = withSeed({ clients: [], orders: [], items: [], nextNo: 1, catalog: [{ ...s0, model: { pasport: { kt: 413 }, url: 'u', at: '2026-12-24' } }] });
+    expect(re.catalog.find(c => c.id === s0.id)?.model?.pasport).toEqual({ kt: 413 });
+  });
+});

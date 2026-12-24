@@ -225,3 +225,8 @@
 @media print { .k-app { background: #fff; color: #000 } .k-body { margin: 0; padding: 0; max-width: none } .k-sheet-main { padding: 0; border-radius: 0; box-shadow: none } .k-hero { display: none } .k-glass, .k-sheet-main { background: #fff; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: #ccc } .k-toasts, .k-actionbar, .k-nav { display: none } .k-hero { background: #fff; color: #000 } }
 
 .k-actionbar .k-btn.danger { background: var(--k-bad); color: #fff } .k-actionbar .k-btn.danger:hover { filter: brightness(1.08) }
+/* 3D-модель товару: паспорт виробника й перегляд моделі */
+.k-model { margin: var(--k-sp-4) 0; padding-top: var(--k-sp-4); border-top: 1px solid var(--k-sep) } .k-model h3 { display: flex; gap: var(--k-sp-2); align-items: center; margin: 0 0 var(--k-sp-3) }
+.k-model-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--k-sp-2) var(--k-sp-4); margin: 0 0 var(--k-sp-2) } .k-model-dl div { min-width: 0 } .k-model-dl dt { color: var(--k-text-2); font-size: var(--k-fs-sm) } .k-model-dl dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums }
+.k-model-act { display: flex; flex-wrap: wrap; gap: var(--k-sp-2); margin: var(--k-sp-3) 0 var(--k-sp-2) }
+.k-model-view { height: 240px; border-radius: var(--k-r); background: var(--k-lane); overflow: hidden; margin: var(--k-sp-2) 0 } .k-model-view canvas { display: block; width: 100% !important }

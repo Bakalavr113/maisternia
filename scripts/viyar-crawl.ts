@@ -10,7 +10,7 @@ class Stop extends Error {}
 export type Store = 'tovary' | 'dovidnyk';
 export class Crawler {
   state = blank(); private halt = false; private allow = new Map<string, (u: string) => boolean>(); private last = 0; private memo: Partial<Record<Store, CatalogItem[]>> = {};
-  private dir: string; private n: Net; private pause: number;
+  readonly dir: string; private n: Net; private pause: number;
   constructor(dir: string, n: Net = net, pause = 1800) { this.dir = dir; this.n = n; this.pause = pause }
   /** tovary — товари, взяті в каталог (з характеристиками); dovidnyk — увесь вибір розділів, лише зі сторінок списків. */
   items(w: Store = 'tovary'): CatalogItem[] { if (!this.memo[w]) { try { this.memo[w] = JSON.parse(fs.readFileSync(path.join(this.dir, w + '.json'), 'utf8')) } catch { this.memo[w] = [] } } return this.memo[w]! }
