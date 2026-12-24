@@ -1,6 +1,6 @@
 // Сервер програми (npm run dev) на комп'ютері власника: ВіЯр, паспорти Hettich, моделі STEP. Без нього — лише те, що вже збережено.
 import { useEffect, useState } from 'react';
-import type { Pasport } from './domain/model3d';
+import type { Cup, Pasport } from './domain/model3d';
 
 let srvP: Promise<boolean> | null = null;
 export const server = () => srvP ||= !location.protocol.startsWith('http') ? Promise.resolve(false) : fetch('/api/kataloh/stan').then(r => r.ok && /json/.test(r.headers.get('content-type') || '')).catch(() => false);
@@ -12,5 +12,5 @@ export const notFound = (e: unknown) => (e as { status?: number })?.status === 4
 /** Розміри з eShop Hettich. Помилка з поясненням, якщо на сторінках їх немає. */
 export const fetchPasport = (a: string) => fetch('/api/kataloh/pasport?a=' + a).then(r => json<{ url: string; pasport: Pasport }>(r));
 /** STEP від Hettich CAD → GLB у katalog/modeli. */
-export const uploadStep = (a: string, f: File) => fetch('/api/kataloh/model?a=' + a, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: f }).then(r => json<{ file: string; tri: number; size: [number, number, number] }>(r));
+export const uploadStep = (a: string, f: File) => fetch('/api/kataloh/model?a=' + a, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: f }).then(r => json<{ file: string; tri: number; size: [number, number, number]; cup?: Cup }>(r));
 export const modelUrl = (file: string) => '/api/kataloh/modeli/' + file;

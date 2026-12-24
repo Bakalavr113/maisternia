@@ -1,8 +1,9 @@
 // STEP виробника → GLB для 3D. Лише на дев-сервері: OpenCascade (occt-import-js, LGPL) важить 7,6 МБ і в програму не йде.
 import { createRequire } from 'node:module';
+import { cupOf, type Cup } from '../src/domain/model3d';
 
 export interface Mesh { pos: Float32Array; nrm?: Float32Array; idx: Uint32Array; color?: [number, number, number] }
-export interface Glb { glb: Uint8Array; tri: number; size: [number, number, number] }
+export interface Glb { glb: Uint8Array; tri: number; size: [number, number, number]; cup?: Cup }
 
 /** Сітки → один файл glTF 2.0 (binary). Одиниці — мм, як у сцені програми. */
 export function glbOf(meshes: Mesh[]): Glb {
@@ -35,5 +36,7 @@ export async function stepToGlb(bytes: Uint8Array): Promise<Glb> {
   occt ||= createRequire(import.meta.url)('occt-import-js')().catch((e: unknown) => { occt = null; throw e }); // невдалий запуск не кешуємо
   const r = (await occt).ReadStepFile(bytes, null);
   if (!r?.success || !r.meshes?.length) throw new Error('У файлі немає 3D-тіл STEP');
-  return glbOf(r.meshes.map((m: any) => ({ pos: new Float32Array(m.attributes.position.array), nrm: m.attributes.normal ? new Float32Array(m.attributes.normal.array) : undefined, idx: new Uint32Array(m.index.array), color: m.color })));
+  const g = glbOf(r.meshes.map((m: any) => ({ pos: new Float32Array(m.attributes.position.array), nrm: m.attributes.normal ? new Float32Array(m.attributes.normal.array) : undefined, idx: new Uint32Array(m.index.array), color: m.color })));
+  g.cup = cupOf(new TextDecoder('latin1').decode(bytes), r.meshes.map((m: any) => m.attributes.position.array)); // чашка ⌀35: де фасад і куди плече
+  return g;
 }

@@ -66,3 +66,20 @@ test('виріб без сервера: завіси «невідомо», а н
   await page.goto('file://' + path.resolve('dist/index.html')); await page.locator('.oc').first().click(); await page.locator('.pc a').first().click();
   await expect(page.getByText(/Завіси: паспорта Hettich ще немає/)).toBeVisible(); await expect(page.getByText(/Завіси за паспортом Hettich/)).toHaveCount(0);
 });
+
+// Модель завіси виробника на шафі: файл із чашкою в db.models → GLB на тильному боці дверей, кожна адреса — один раз.
+test('виріб: модель завіси виробника ставиться на двері, файл береться раз', async ({ page }) => {
+  const calls: string[] = [], err: string[] = []; page.on('pageerror', e => err.push(e.message));
+  await page.route('**/api/kataloh/**', r => { const u = r.request().url(); calls.push(u.replace(/^.*\/api\/kataloh/, '')); if (u.endsWith('/modeli/9071205.glb')) return r.fulfill({ status: 200, contentType: 'model/gltf-binary', body: Buffer.from(cube()) });
+    const json = (b: object) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) }); if (u.endsWith('/stan')) return json({ running: false });
+    const a = u.match(/pasport\?a=(\d{7})/)?.[1]; if (a) return json({ url: 'https://shop.hettich.com/de_EN/p/' + a, pasport: { cup: 35, doorMin: 15, doorMax: 24 } }); return json({ items: [] }) });
+  await page.goto(URL0); await page.locator('.oc').first().click(); await page.locator('.pc a').first().click(); await expect(page.getByText('Завіси за паспортом Hettich: товщина фасаду.')).toBeVisible();
+  expect(calls.filter(c => c.startsWith('/modeli/'))).toEqual([]); // без файла моделі — лише примітиви
+  await expect.poll(() => page.evaluate(async () => { const d: IDBDatabase = await new Promise(ok => { const q = indexedDB.open('maisternia', 1); q.onsuccess = () => ok(q.result) }); const v: any = await new Promise(ok => { const q = d.transaction('kv').objectStore('kv').get('db'); q.onsuccess = () => ok(q.result) });
+    if (!v?.models) return false; const cup = { o: [0, 0, 0], n: [0, -1, 0], u: [1, 0, 0] }; for (const a of Object.keys(v.models)) v.models[a] = { ...v.models[a], file: '9071205.glb', cup };
+    await new Promise(ok => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, 'db'); t.oncomplete = ok }); return true })).toBe(true);
+  await page.reload(); await expect(page.locator('.view3d canvas')).toBeVisible();
+  await expect.poll(() => calls.filter(c => c.startsWith('/modeli/'))).toEqual(['/modeli/9071205.glb']);
+  await page.getByText('Відчинити все', { exact: true }).click(); await page.waitForTimeout(800); await page.getByText('Відчинити все', { exact: true }).or(page.getByText('Зачинити все', { exact: true })).first().click();
+  expect(calls.filter(c => c.startsWith('/modeli/')).length).toBe(1); expect(err).toEqual([]);
+});
