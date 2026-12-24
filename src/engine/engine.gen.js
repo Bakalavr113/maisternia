@@ -922,6 +922,8 @@ function drillPlan(m){
   // фасади
   for(const d of doors){
     if(d.fill)continue;
+    // центр чашки ⌀35 за 22 мм від кромки = Topfabstand C 4,5 мм (у таблиці Hettich C 3–7 мм): «Distanz B 12,5»
+    // https://ihnlver43yzmlyywutd270y.blob.core.windows.net/medias/addon/montage/300201_Distanz_B12_5_DE.pdf (з eShop 9071205, 24.12.2026)
     const v=d.left?22:d.w-22;
     pieces.push({name:`Фасад ${d.i+1} (вигляд спереду, чашки з тилу)`,code:'Ф'+(d.i+1),qty:1,L:d.h,W:d.w,h:d.hinges.map(y=>['cup',y-d.y,v]),edge:[],uName:'від низу',vName:'від лівого краю',door:d});
   }
