@@ -98,7 +98,10 @@ export function cupOf(step: string, meshes: ArrayLike<number>[]): Cup | undefine
   if (wall.length < 8) return; c = [c[0] / k, c[1] / k, c[2] / k];
   const n = dot(sub(c, p), a) > 0 ? a.map(v => -v) as V3 : a; // плече — у корпус, отже у двері — від центру мас
   const rim = Math.min(...wall.map(t => dot(a, n) > 0 ? t : -t)), o: V3 = [p[0] + n[0] * rim, p[1] + n[1] * rim, p[2] + n[2] * rim];
-  let u = unit(cross([0, 0, 1], n)); if (dot(sub(c, o), u) < 0) u = u.map(v => -v) as V3; // плече зміщене до центру дверей
+  // Напрям до центру дверей — правило системи координат Hettich (Z угору, n у двері, u = Z × n), а не центр мас:
+  // звірено на 9071205, 9071206, 9071207 (STEP з Hettich CAD, 24.12.2026) за кінцем плеча на планці: накладна +8,7, напівнакладна −1,0, вкладна −8,0 мм від осі чашки.
+  // Центр мас у вкладної зміщений до кромки (−3,2) і перевернув би модель.
+  const u = unit(cross([0, 0, 1], n));
   return { o: r2(o), n: r2(n), u: r2(u) };
 }
 
