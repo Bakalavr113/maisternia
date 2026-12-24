@@ -145,7 +145,20 @@
 /* Каталог: панель, фільтри-чипи з кількістю, щільна сітка карток, картка товару */
 .k-grow { flex: 1 }
 .k-field.bare .k-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
-.cat { display: flex; flex-direction: column; gap: var(--k-sp-3) } .cat > * { margin: 0 } .cat > .k-seg { align-self: flex-start; max-width: 100%; overflow-x: auto }
+.k-cat { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: var(--k-sp-5); align-items: start } .k-cat.closed { grid-template-columns: minmax(0, 1fr) }
+.k-cat-main { display: flex; flex-direction: column; gap: var(--k-sp-3); min-width: 0 } .k-cat-main > * { margin: 0 } .k-stack { display: flex; flex-direction: column; gap: var(--k-sp-3) }
+.k-side { position: sticky; top: var(--k-sp-4); display: flex; flex-direction: column; gap: var(--k-sp-4); max-height: calc(100vh - 2 * var(--k-sp-4)); overflow-y: auto; padding-right: var(--k-sp-1) } .k-sheet .k-side { position: static; max-height: none; overflow: visible }
+.k-side > .k-seg { align-self: stretch } .k-side > .k-seg button { flex: 1 } .k-side > .k-btn { align-self: flex-start }
+.k-side-nav { display: flex; flex-direction: column; gap: 2px } .k-side-nav button { display: flex; align-items: center; justify-content: space-between; gap: var(--k-sp-2); min-height: 36px; padding: 6px 10px; border: 0; border-radius: var(--k-r); background: transparent; color: var(--k-text); font: 500 var(--k-fs-sm) var(--k-font); text-align: left; cursor: pointer; transition: background var(--k-t) }
+.k-side-nav button:hover { background: var(--k-fill) } .k-side-nav button[aria-current] { background: var(--k-accent-soft); color: var(--k-accent); font-weight: 600 } .k-side-nav button:focus-visible, .k-fgroup legend button:focus-visible { outline: 0; box-shadow: var(--k-focus) }
+.k-fgroup { border: 0; margin: 0; padding: 0; min-width: 0 } .k-fgroup legend { padding: 0; width: 100% }
+.k-fgroup legend button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 2px; border: 0; border-radius: var(--k-r-sm); background: none; color: var(--k-text-3); font: 600 var(--k-fs-xs) var(--k-font); text-transform: uppercase; letter-spacing: .04em; cursor: pointer }
+.k-fgroup legend svg { transition: transform var(--k-t) } .k-fgroup legend svg.shut { transform: rotate(-90deg) }
+.k-fgroup > div { display: flex; flex-direction: column; gap: 1px; margin-top: var(--k-sp-1) } .k-fgroup > div > .k-linkbtn { align-self: flex-start; margin: 4px 6px 0; font-weight: 500 }
+.k-fopt { display: flex; align-items: center; gap: var(--k-sp-2); min-height: 32px; padding: 4px 6px; border-radius: var(--k-r-sm); font-size: var(--k-fs-sm); cursor: pointer } .k-fopt:hover { background: var(--k-fill) } .k-fopt.off { opacity: .45; cursor: default }
+.k-fopt input { width: 16px; height: 16px; margin: 0; accent-color: var(--k-accent) } .k-fopt span:nth-of-type(1) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.k-seg.icons button { display: inline-flex; align-items: center; padding: 6px 10px } .k-seg button svg { display: block; flex: none }
+@media (max-width: 899px) { .k-cat { grid-template-columns: minmax(0, 1fr) } }
 .k-cat-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-sp-2) } .k-cat-bar > * { margin: 0 } .k-cat-bar .k-search { flex: 1 1 260px; width: auto; max-width: 420px } .k-cat-bar .k-field { margin: 0 }
 .k-facets { display: flex; flex-direction: column; gap: var(--k-sp-2) } .k-facets > .k-btn { align-self: flex-start }
 .k-chip-n { margin-left: 6px; color: var(--k-text-3); font-weight: 500; font-variant-numeric: tabular-nums } .k-chip:disabled { opacity: .4; cursor: default }
@@ -157,9 +170,9 @@
 .k-item.on .k-item-main { border-color: var(--k-accent); box-shadow: 0 0 0 2px var(--k-accent-soft) }
 .k-item-main b { font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: var(--k-sp-1) } .k-item-main small { color: var(--k-text-2); font-size: var(--k-fs-xs) }
 .k-item-tags { display: flex; flex-wrap: wrap; gap: 4px } .k-item-tags:empty { display: none }
-.k-item-price { margin-top: auto; padding-top: var(--k-sp-1); display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--k-sp-2) } .k-item-price small { color: var(--k-text-3) }
+.k-item-price { margin-top: auto; padding-top: var(--k-sp-1); display: flex; flex-direction: column } .k-item-price small { color: var(--k-text-3) }
 .k-item-info { position: absolute; top: 12px; right: 12px }
-.k-swatch { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: var(--k-r); border: 1px solid var(--k-sep); background: var(--k-fill) } .k-swatch.sm { width: 40px; aspect-ratio: 1; border-radius: var(--k-r-sm) }
+.k-swatch { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; border-radius: var(--k-r); border: 1px solid var(--k-sep); background: var(--k-fill) } .k-swatch.sm { width: 40px; aspect-ratio: 1; border-radius: var(--k-r-sm) }
 .k-item-head { display: grid; grid-template-columns: 160px 1fr; gap: var(--k-sp-4); align-items: start; margin-bottom: var(--k-sp-4) } .k-item-head p { margin: 0 0 var(--k-sp-1) }
 .k-form-grid { display: grid; gap: 0 var(--k-sp-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); align-items: end; margin-bottom: var(--k-sp-3) }
 .k-linkbtn { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--k-accent); text-align: left; cursor: pointer } .k-linkbtn:hover { text-decoration: underline } .k-linkbtn:disabled { color: var(--k-text-3); cursor: not-allowed; text-decoration: none }

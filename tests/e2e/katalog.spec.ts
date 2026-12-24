@@ -16,11 +16,11 @@ test('каталог: клік по картці відкриває товар; 
 test('каталог: фільтри з кількістю, сортування, сітка й таблиця', async ({ page }) => {
   await page.goto(APP + '#cat');
   const total = await page.locator('.k-item').count(); expect(total).toBeGreaterThan(10);
-  const brands = page.getByRole('group', { name: 'Виробник' });
-  await brands.getByRole('button', { name: /^Kronospan/ }).click();
+  const brands = page.getByRole('group', { name: /Виробник/ });
+  await brands.getByRole('checkbox', { name: /Kronospan/ }).check();
   await expect(page.locator('.k-item')).not.toHaveCount(total);
   for (const t of await page.locator('.k-item-main > small:first-of-type').allInnerTexts()) expect(t).toMatch(/^Kronospan/);
-  await page.getByRole('button', { name: 'Скинути фільтри' }).click(); await expect(page.locator('.k-item')).toHaveCount(total);
+  await page.getByRole('button', { name: /Скинути фільтри/ }).click(); await expect(page.locator('.k-item')).toHaveCount(total);
   await page.getByLabel('Сортувати').selectOption('cheap');
   const prices = (await page.locator('.k-item-price strong').allInnerTexts()).filter(t => t.includes('₴')).map(t => +t.replace(/[^\d,]/g, '').replace(',', '.'));
   expect(prices).toEqual([...prices].sort((a, b) => a - b));
@@ -45,4 +45,22 @@ test('каталог у конструкторі: клік по плиті ви�
   await d.getByRole('button', { name: /Антрацитовий/ }).click(); await expect(d).toHaveCount(0);
   await page.getByRole('button', { name: /Корпус/ }).first().click();
   await expect(page.getByRole('dialog', { name: 'Плита для корпусу' }).getByRole('button', { name: /Антрацитовий/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('каталог: панель фільтрів згортається й лишається згорнутою; розділи зліва з кількістю', async ({ page }) => {
+  await page.goto(APP + '#cat'); const side = page.getByRole('complementary', { name: 'Фільтри каталогу' });
+  await expect(side.getByRole('button', { name: /Ручки/ })).toBeVisible(); await side.getByRole('button', { name: /Ручки/ }).click();
+  await expect(side.getByRole('button', { name: /Ручки/ })).toHaveAttribute('aria-current', 'true');
+  await side.getByRole('button', { name: 'Виробник' }).click(); await expect(side.getByRole('group', { name: 'Виробник' }).getByRole('checkbox')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Сховати фільтри' }).click(); await expect(side).toHaveCount(0);
+  await page.reload(); await expect(page.getByRole('complementary', { name: 'Фільтри каталогу' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Показати фільтри' }).click(); await expect(page.getByRole('complementary', { name: 'Фільтри каталогу' })).toBeVisible();
+});
+
+test('каталог на телефоні: фільтри у вікні з кількістю результатів', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await page.goto(APP + '#cat');
+  await expect(page.getByRole('complementary', { name: 'Фільтри каталогу' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Фільтри' }).click(); const d = page.getByRole('dialog', { name: 'Фільтри' });
+  await d.getByRole('checkbox', { name: /Egger/ }).check(); await d.getByRole('button', { name: /^Показати \d+/ }).click();
+  await expect(page.getByRole('button', { name: /Фільтри · 1/ })).toBeVisible();
 });

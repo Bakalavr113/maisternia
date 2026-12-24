@@ -68,9 +68,10 @@ export const Checkbox = ({ label, hint, checked, onChange, disabled }: { label: 
   <label className="k-check"><input type="checkbox" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} /><span>{label}{hint && <small>{hint}</small>}</span></label>;
 
 /** Сегменти iOS: вибір одного з 2–5 варіантів. Стрілки вліво/вправо переходять між ними. */
-export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+/** iconOnly — лише значки (третій елемент варіанта); назва тоді йде в підказку й для читалки екрана. */
+export function Segmented<T extends string>({ label, value, options, onChange, iconOnly }: { label: string; value: T; options: readonly (readonly [T, string, ReactNode?])[]; onChange: (v: T) => void; iconOnly?: boolean }) {
   const key = (e: React.KeyboardEvent, i: number) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const n = options[(i + d + options.length) % options.length]; onChange(n[0]); ((e.currentTarget.parentElement!.children[(i + d + options.length) % options.length]) as HTMLElement).focus() };
-  return <div className="k-seg" role="radiogroup" aria-label={label}>{options.map(([k, n], i) => <button key={k} type="button" role="radio" aria-checked={k === value} tabIndex={k === value ? 0 : -1} onKeyDown={e => key(e, i)} onClick={() => onChange(k)}>{n}</button>)}</div>;
+  return <div className={cx('k-seg', iconOnly && 'icons')} role="radiogroup" aria-label={label}>{options.map(([k, n, ic], i) => <button key={k} type="button" role="radio" aria-checked={k === value} tabIndex={k === value ? 0 : -1} aria-label={iconOnly ? n : undefined} title={iconOnly ? n : undefined} onKeyDown={e => key(e, i)} onClick={() => onChange(k)}>{iconOnly ? ic : <>{ic}{n}</>}</button>)}</div>;
 }
 /** Вкладки-посилання: коли вкладка — окрема адреса (#order/1/rozkrii). */
 export const TabLinks = ({ label, value, tabs }: { label: string; value: string; tabs: readonly (readonly [string, string, string])[] }) =>
