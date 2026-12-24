@@ -52,8 +52,8 @@ test('каталог: панель фільтрів згортається й л
   await expect(side.getByRole('button', { name: /Ручки/ })).toBeVisible(); await side.getByRole('button', { name: /Ручки/ }).click();
   await expect(side.getByRole('button', { name: /Ручки/ })).toHaveAttribute('aria-current', 'true');
   await side.getByRole('button', { name: 'Виробник' }).click(); await expect(side.getByRole('group', { name: 'Виробник' }).getByRole('checkbox')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Сховати фільтри' }).click(); await expect(side).toHaveCount(0);
-  await page.reload(); await expect(page.getByRole('complementary', { name: 'Фільтри каталогу' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Сховати фільтри' }).click(); await expect(side).toBeHidden();
+  await page.reload(); await expect(page.getByRole('complementary', { name: 'Фільтри каталогу' })).toBeHidden();
   await page.getByRole('button', { name: 'Показати фільтри' }).click(); await expect(page.getByRole('complementary', { name: 'Фільтри каталогу' })).toBeVisible();
 });
 
@@ -63,4 +63,35 @@ test('каталог на телефоні: фільтри у вікні з кі
   await page.getByRole('button', { name: 'Фільтри' }).click(); const d = page.getByRole('dialog', { name: 'Фільтри' });
   await d.getByRole('checkbox', { name: /Egger/ }).check(); await d.getByRole('button', { name: /^Показати \d+/ }).click();
   await expect(page.getByRole('button', { name: /Фільтри · 1/ })).toBeVisible();
+});
+
+test('каталог: видалення — з підтвердженням, використаний товар не видаляється, видалене відновлюється', async ({ page }) => {
+  await page.goto(APP + '#cat'); await page.getByRole('button', { name: /Бетон Кіруна/ }).click(); const d = page.getByRole('dialog', { name: 'Бетон Кіруна' });
+  await d.getByRole('button', { name: 'Видалити' }).click(); await d.getByRole('button', { name: 'Точно видалити?' }).click();
+  await expect(d).toHaveCount(0); await expect(page.getByRole('button', { name: /Бетон Кіруна/ })).toHaveCount(0);
+  await page.waitForTimeout(400); await page.reload(); await expect(page.getByRole('button', { name: /Бетон Кіруна/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ще дії з каталогом' }).click(); await page.getByRole('menuitem', { name: /Видалені товари \(1\)/ }).click();
+  await page.getByRole('dialog', { name: 'Видалені товари' }).getByRole('button', { name: 'Відновити всі' }).click(); await expect(page.getByRole('button', { name: /Бетон Кіруна/ })).toBeVisible();
+  // плита корпусу прикладу стоїть у виробі — кнопка вимкнена й пояснено чому
+  const used = page.locator('.k-item-main').filter({ hasText: 'Білий Альпійський' }); await used.click();
+  await expect(page.getByRole('dialog').getByText(/Стоїть у виробах/)).toBeVisible(); await expect(page.getByRole('dialog').getByRole('button', { name: 'Видалити' })).toBeDisabled();
+});
+
+test('каталог: у таблиці видаляю кілька вибраних, використані лишаються', async ({ page }) => {
+  await page.goto(APP + '#cat'); await page.getByRole('radio', { name: 'Таблиця' }).click(); const t = page.getByRole('table', { name: 'Товари каталогу' });
+  const before = await t.getByRole('row').count();
+  await t.getByRole('row').filter({ hasText: 'Бетон Кіруна' }).getByRole('checkbox').check(); await t.getByRole('row').filter({ hasText: 'Білий Альпійський' }).getByRole('checkbox').check();
+  await page.getByRole('toolbar').getByRole('button', { name: 'Видалити' }).click(); await page.getByRole('toolbar').getByRole('button', { name: 'Точно видалити 2?' }).click();
+  await expect(t.getByRole('row')).toHaveCount(before - 1); await expect(page.getByText(/Не видалено 1: стоїть у виробах/)).toBeVisible();
+});
+
+test('каталог: фільтр ціни й дати ціни; сторінка стоїть, товари гортаються окремо', async ({ page }) => {
+  await page.setViewportSize({ width: 1340, height: 700 }); await page.goto(APP + '#cat');
+  await page.getByLabel('від', { exact: true }).fill('6000'); await page.getByLabel('від', { exact: true }).press('Enter');
+  for (const t of await page.locator('.k-item-price strong').allInnerTexts()) expect(+t.replace(/[^\d,]/g, '').replace(',', '.')).toBeGreaterThanOrEqual(6000);
+  await page.getByRole('button', { name: /Скинути фільтри/ }).click();
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe('hidden');
+  const sc = page.locator('.k-cat-scroll'); expect(await sc.evaluate(e => e.scrollHeight > e.clientHeight)).toBe(true);
+  await sc.hover(); await page.mouse.wheel(0, 600); await expect.poll(() => sc.evaluate(e => e.scrollTop)).toBeGreaterThan(0); expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.getByRole('link', { name: 'Замовлення' }).click(); await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden');
 });

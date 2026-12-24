@@ -67,7 +67,7 @@
 .k-check input[type=checkbox] { width: 22px; height: 22px; margin: 0; accent-color: var(--k-accent); flex: none; border-radius: 6px }
 
 /* Сегменти й вкладки */
-.k-seg { align-self: flex-start; display: inline-flex; padding: 2px; border-radius: 10px; background: var(--k-fill); gap: 2px; max-width: 100%; overflow-x: auto }
+.k-seg { align-self: flex-start; display: inline-flex; padding: 2px; border-radius: 10px; background: var(--k-fill); gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none } .k-seg::-webkit-scrollbar, .k-tabs::-webkit-scrollbar { display: none }
 .k-seg button { border: 0; background: transparent; color: var(--k-text); padding: 6px 14px; min-height: 30px; border-radius: 8px; font: 500 var(--k-fs-sm) var(--k-font); cursor: pointer; white-space: nowrap; transition: background var(--k-t), box-shadow var(--k-t) }
 .k-seg button[aria-checked=true] { background: var(--k-glass-strong); box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 1px 1px rgba(0, 0, 0, .04); font-weight: 600 }
 .k-tabs { display: flex; gap: var(--k-sp-1); overflow-x: auto; border-bottom: 1px solid var(--k-sep); margin: 0 0 var(--k-sp-4) }
@@ -145,13 +145,23 @@
 /* Каталог: панель, фільтри-чипи з кількістю, щільна сітка карток, картка товару */
 .k-grow { flex: 1 }
 .k-field.bare .k-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
-.k-cat { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: var(--k-sp-5); align-items: start } .k-cat.closed { grid-template-columns: minmax(0, 1fr) }
+.k-cat { display: grid; grid-template-columns: 232px minmax(0, 1fr); column-gap: var(--k-sp-5); align-items: start; transition: grid-template-columns .28s var(--k-ease), column-gap .28s var(--k-ease) } .k-cat.closed { grid-template-columns: 0 minmax(0, 1fr); column-gap: 0 }
+.k-side-wrap { min-width: 0; overflow: hidden; transition: opacity .2s, visibility 0s } .k-cat.closed .k-side-wrap { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .28s } .k-side-wrap > .k-side { width: 232px }
+/* Каталог на комп'ютері: сторінка стоїть, панель і товари гортаються окремо */
+@media screen { html.k-fixed { overflow: hidden } }
+.k-cat.fixed { align-items: stretch } .k-cat.fixed > * { min-height: 0 } .k-cat.fixed .k-side-wrap { overflow-y: auto } .k-cat.fixed .k-side { position: static; max-height: none; overflow: visible; padding: 2px var(--k-sp-2) var(--k-sp-4) 2px }
+.k-cat.fixed .k-cat-main { height: 100% } .k-cat.fixed .k-cat-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 2px; margin: -2px }
+.k-cat-scroll { display: flex; flex-direction: column; gap: var(--k-sp-3) } .k-cat-scroll > * { margin: 0 } .k-cat-scroll > .k-btn { align-self: center }
+@media (prefers-reduced-motion: reduce) { .k-cat, .k-side-wrap { transition: none } }
 .k-cat-main { display: flex; flex-direction: column; gap: var(--k-sp-3); min-width: 0 } .k-cat-main > * { margin: 0 } .k-stack { display: flex; flex-direction: column; gap: var(--k-sp-3) }
 .k-side { position: sticky; top: var(--k-sp-4); display: flex; flex-direction: column; gap: var(--k-sp-4); max-height: calc(100vh - 2 * var(--k-sp-4)); overflow-y: auto; padding-right: var(--k-sp-1) } .k-sheet .k-side { position: static; max-height: none; overflow: visible }
 .k-side > .k-seg { align-self: stretch } .k-side > .k-seg button { flex: 1 } .k-side > .k-btn { align-self: flex-start }
 .k-side-nav { display: flex; flex-direction: column; gap: 2px } .k-side-nav button { display: flex; align-items: center; justify-content: space-between; gap: var(--k-sp-2); min-height: 36px; padding: 6px 10px; border: 0; border-radius: var(--k-r); background: transparent; color: var(--k-text); font: 500 var(--k-fs-sm) var(--k-font); text-align: left; cursor: pointer; transition: background var(--k-t) }
 .k-side-nav button:hover { background: var(--k-fill) } .k-side-nav button[aria-current] { background: var(--k-accent-soft); color: var(--k-accent); font-weight: 600 } .k-side-nav button:focus-visible, .k-fgroup legend button:focus-visible { outline: 0; box-shadow: var(--k-focus) }
 .k-fgroup { border: 0; margin: 0; padding: 0; min-width: 0 } .k-fgroup legend { padding: 0; width: 100% }
+.k-flabel { display: block; padding: 4px 2px; color: var(--k-text-3); font: 600 var(--k-fs-xs) var(--k-font); text-transform: uppercase; letter-spacing: .04em } .k-range2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--k-sp-2); margin-top: var(--k-sp-1) } .k-range2 .k-field { margin: 0 }
+.k-list { list-style: none; margin: 0; padding: 0 } .k-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--k-sp-3); padding: var(--k-sp-2) 0; border-bottom: 1px solid var(--k-sep) }
+.k-hero .k-tabs { border: 0; margin: 0; padding: 3px; gap: 2px; border-radius: var(--k-r-pill); background: var(--k-hero-fill) } .k-hero .k-tabs a { padding: 7px 16px; border: 0; border-radius: var(--k-r-pill); color: var(--k-hero-2); font-size: var(--k-fs-sm) } .k-hero .k-tabs a:hover { color: var(--k-hero-text) } .k-hero .k-tabs a[aria-current=page] { background: var(--k-hero-fill-2); color: var(--k-hero-text) }
 .k-fgroup legend button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 2px; border: 0; border-radius: var(--k-r-sm); background: none; color: var(--k-text-3); font: 600 var(--k-fs-xs) var(--k-font); text-transform: uppercase; letter-spacing: .04em; cursor: pointer }
 .k-fgroup legend svg { transition: transform var(--k-t) } .k-fgroup legend svg.shut { transform: rotate(-90deg) }
 .k-fgroup > div { display: flex; flex-direction: column; gap: 1px; margin-top: var(--k-sp-1) } .k-fgroup > div > .k-linkbtn { align-self: flex-start; margin: 4px 6px 0; font-weight: 500 }
@@ -212,3 +222,5 @@
   .k-sheet-main.k-card { padding: var(--k-sp-4) } .k-sheet, .k-sheet.wide { align-self: end; width: 100%; max-height: 92vh; border-radius: var(--k-r-xl) var(--k-r-xl) 0 0 } .k-scrim { padding: var(--k-sp-4) 0 0 }
 }
 @media print { .k-app { background: #fff; color: #000 } .k-body { margin: 0; padding: 0; max-width: none } .k-sheet-main { padding: 0; border-radius: 0; box-shadow: none } .k-hero { display: none } .k-glass, .k-sheet-main { background: #fff; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: #ccc } .k-toasts, .k-actionbar, .k-nav { display: none } .k-hero { background: #fff; color: #000 } }
+
+.k-actionbar .k-btn.danger { background: var(--k-bad); color: #fff } .k-actionbar .k-btn.danger:hover { filter: brightness(1.08) }

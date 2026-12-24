@@ -8,7 +8,7 @@ const L = [b('a', { thickness: 18, grain: true, price: 300 }), b('b', { thicknes
 describe('фільтри каталогу', () => {
   it('для плит: виробник, товщина, малюнок; варіанти з кількістю', () => {
     const F = facetsOf('board', L, {});
-    expect(F.map(f => f.label)).toEqual(['Виробник', 'Товщина', 'Малюнок']);
+    expect(F.map(f => f.label)).toEqual(['Виробник', 'Товщина', 'Малюнок', 'Дата ціни']);
     expect(F[0].options).toEqual([['Egger', 2], ['Kronospan', 2]]);
     expect(F[1].options).toEqual([['16 мм', 1], ['18 мм', 2], ['25 мм', 1]]);
     expect(F[2].options).toEqual([['Деревина', 2], ['Однотонні', 2]]);

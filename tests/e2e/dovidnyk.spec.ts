@@ -15,26 +15,26 @@ async function api(page: Page, idx: object[]) {
 test('довідник: увесь вибір ВіЯру окремо від мого каталогу; товар додається одним кліком', async ({ page }) => {
   const err: string[] = []; page.on('pageerror', e => err.push(e.message));
   await api(page, [row('900001', 'Дуб Тестовий', 'Egger', 4100), row('900002', 'Сосна Тестова', 'Kronospan', 3900), row('W1000 ST9', 'Білий преміум', 'Egger', 4900)]);
-  await page.goto(URL0 + '#cat'); await page.getByRole('radio', { name: 'Довідник ВіЯру' }).click();
+  await page.goto(URL0 + '#cat'); await page.getByRole('link', { name: 'Довідник ВіЯру' }).click();
   await expect(page.getByText(/У довіднику 3 товарів/)).toBeVisible(); await expect(page.locator('.k-item')).toHaveCount(3);
   await expect(page.getByRole('button', { name: /Білий преміум/ })).toContainText('у вашому каталозі');
   await page.getByRole('button', { name: /Дуб Тестовий/ }).click(); const d = page.getByRole('dialog', { name: 'Дуб Тестовий' });
   await d.getByRole('button', { name: 'Додати в мій каталог' }).click(); await expect(d).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Дуб Тестовий/ })).toContainText('у вашому каталозі');
-  await page.getByRole('radio', { name: 'Мій каталог' }).click(); await expect(page.getByRole('button', { name: /Дуб Тестовий/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Мій каталог' }).click(); await expect(page.getByRole('button', { name: /Дуб Тестовий/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Сосна Тестова/ })).toHaveCount(0);
   expect(err).toEqual([]);
 });
 
 test('довідник: оновлення бере ціни мого каталогу й каже, що змінилось', async ({ page }) => {
   await api(page, [row('W1000 ST9', 'Білий преміум', 'Egger', 4900, 'board', '2026-12-30')]);
-  await page.goto(URL0 + '#cat'); await page.getByRole('radio', { name: 'Довідник ВіЯру' }).click();
+  await page.goto(URL0 + '#cat'); await page.getByRole('link', { name: 'Довідник ВіЯру' }).click();
   await page.getByRole('button', { name: 'Оновити довідник' }).click();
   await expect(page.getByText(/Змінилась ціна у вашому каталозі: 1/)).toBeVisible();
-  await page.getByRole('radio', { name: 'Мій каталог' }).click();
+  await page.getByRole('link', { name: 'Мій каталог' }).click();
   await expect(page.getByRole('button', { name: /Білий преміум/ })).toContainText('4 900,00 ₴'); await expect(page.getByRole('button', { name: /Білий преміум/ })).toContainText('ціна на 30.12.2026');
 });
 
 test('без сервера програми довідника немає', async ({ page }) => {
-  await page.goto('file://' + path.resolve('dist/index.html') + '#cat'); await expect(page.getByRole('radio', { name: 'Довідник ВіЯру' })).toHaveCount(0);
+  await page.goto('file://' + path.resolve('dist/index.html') + '#cat'); await expect(page.getByRole('link', { name: 'Довідник ВіЯру' })).toHaveCount(0);
 });
