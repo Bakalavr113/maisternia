@@ -4,7 +4,7 @@ import { removeItems, restoreItems, usage, visible } from '../domain/catalogEdit
 import { applyFacets, facetsOf, inPrice, sortItems } from '../domain/catalogView';
 import { SEED } from '../domain/catalog';
 import { newItem } from '../domain/calc';
-import { start, withSeed } from '../store';
+import { start, withSeed } from '../store'; import { liftModels } from '../domain/model3d';
 
 const b = (id: string, p: Partial<CatalogItem> = {}): CatalogItem => ({ id, kind: 'board', sub: '', name: id, brand: 'Egger', code: id, url: '', price: 100, checked: '2026-12-20', ...p });
 
@@ -40,9 +40,10 @@ describe('ще фільтри й сортування', () => {
   });
 });
 
-describe('модель товару після перезавантаження', () => {
-  it('базовий товар з паспортом не замінюється чистим із SEED', () => {
-    const s0 = SEED[0], re = withSeed({ clients: [], orders: [], items: [], nextNo: 1, catalog: [{ ...s0, model: { pasport: { kt: 413 }, url: 'u', at: '2026-12-24' } }] });
-    expect(re.catalog.find(c => c.id === s0.id)?.model?.pasport).toEqual({ kt: 413 });
+describe('моделі першої версії', () => {
+  it('переносяться з товару каталогу в models за артикулом, і SEED їх уже не затре', () => {
+    const c = { ...SEED[0], name: 'Завіса (9091746) Hettich', brand: 'Hettich', model: { pasport: { cup: 35 }, url: 'u', at: '2026-12-24' } } as any, L = liftModels([c, SEED[1]]);
+    expect(L.models).toEqual({ '9091746': { pasport: { cup: 35 }, url: 'u', at: '2026-12-24' } }); expect(L.catalog[0]).not.toHaveProperty('model'); expect(L.catalog[1]).toBe(SEED[1]);
+    expect(liftModels([SEED[1]]).catalog[0]).toBe(SEED[1]);
   });
 });

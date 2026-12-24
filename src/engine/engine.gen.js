@@ -417,13 +417,15 @@ const SLIDE={
 SLIDE.starke=SLIDE.starke_lux;
 // Каталог петель: ціни сторінок 21.12.2026 (viyar.ua, epicentrk.ua) або проєкту 1740 від 16.12.2026. h — напівнакладна; null — ціну не знайдено.
 // spring:false — для push-to-open; soft — вбудований доводчик.
+// art — артикули Hettich (нікель) за назвами довідника viyar.ua 23.12.2026: Sensys 8675 без пружини, 8645i з дотягом, 8657i 165° (вкладної 8657i у ВіЯра немає).
+// За артикулом програма бере паспорт з eShop Hettich і передає монтажні розміри в config.fitData.
 const HINGES={
   muller_slide:{name:'Muller Slide-On 110°',full:20.10,h:null,angle:110,soft:false,spring:false,lvl:'економ',use:'з push-to-open; знімається викруткою'},
   muller_clip:{name:'Muller Profi Line Clip-On 110°',full:null,h:38.04,angle:110,soft:false,spring:true,lvl:'економ',use:'з ручкою, без доводчика; швидке клацання'},
   muller_soft:{name:'Muller Profi Line 3D SoftPlus 105°',full:null,h:83.04,angle:105,soft:true,spring:true,lvl:'середній',use:'з ручкою, тихе закривання, регулювання у 3 площинах'},
-  sensys_push:{name:'Hettich Sensys без пружини 110°',full:65.04,h:144.48,angle:110,soft:false,spring:false,lvl:'середній',use:'з push-to-open'},
-  sensys_soft:{name:'Hettich Sensys 8645i 110°',full:162.96,h:162.06,angle:110,soft:true,spring:true,lvl:'преміум',use:'з ручкою, тихе закривання'},
-  sensys_165:{name:'Hettich Sensys 8657i 165°',full:318.66,h:null,angle:165,soft:true,spring:true,lvl:'преміум',use:'широке відкривання: внутрішні шухляди, кут'},
+  sensys_push:{art:{full:'9071313',h:'9073663',inset:'9073664'},name:'Hettich Sensys без пружини 110°',full:65.04,h:144.48,angle:110,soft:false,spring:false,lvl:'середній',use:'з push-to-open'},
+  sensys_soft:{art:{full:'9071205',h:'9071206',inset:'9071207'},name:'Hettich Sensys 8645i 110°',full:162.96,h:162.06,angle:110,soft:true,spring:true,lvl:'преміум',use:'з ручкою, тихе закривання'},
+  sensys_165:{art:{full:'9099540',h:'9099550'},name:'Hettich Sensys 8657i 165°',full:318.66,h:null,angle:165,soft:true,spring:true,lvl:'преміум',use:'широке відкривання: внутрішні шухляди, кут'},
   blum_soft:{name:'Blum CLIP top BLUMOTION 110° (71B3550 / 71B3650)',full:172.20,h:234.30,angle:110,soft:true,spring:true,lvl:'преміум',use:'з ручкою, тихе закривання'}};
 // Накладні верхньоопорні двері (doors:'3') перед корпусом. Формули — таблиці Віяра:
 // glatt: files.viyar.ua/file/instrukcii/starke/raschet-rs-glatt.xlsx; topline_l: .../hettich/tl_l.proschet.dlya_2_i_3_dvernogo_shkafa.xlsx
@@ -1005,6 +1007,16 @@ function estimate(c,m){
     if(c.open==='push'&&HG.spring)m.errs.push(`Петлі ${HG.name} мають пружину: з push-to-open двері не відкриються. Візьміть ${Object.values(HINGES).filter(x=>!x.spring).map(x=>x.name).join(' або ')}, або ручки.`);
     if(c.open!=='push'&&!HG.spring)m.errs.push(`Петлі ${HG.name} без пружини: з ручками двері не триматимуться зачиненими. Потрібні петлі з пружиною.`);
   }else if(c.hinge&&!HG)m.errs.push(`Петлі «${c.hinge}» немає в каталозі: ${Object.keys(HINGES).join(', ')}.`);
+  // «Чи влізе» за паспортом виробника (config.fitData від програми). Немає паспорта для варіанта — 'unknown', а не 'ok'.
+  m.fit={hinge:null,slide:null};
+  { const F=(c.fitData&&c.fitData.hinge)||{},used=[['full',m.hw.hingeFull,'накладна'],['h',m.hw.hingeHalf,'напівнакладна'],['inset',m.hw.hingeInset,'вкладна']].filter(x=>x[1]);
+    if(used.length){let st='ok';for(const [k,,nm] of used){const p=F[k];if(!p||p.doorMin==null||p.doorMax==null){if(st==='ok')st='unknown';continue}
+      if(T<p.doorMin||T>p.doorMax){st='bad';m.errs.push(`Петля ${nm}${HG?' '+HG.name:''}: за паспортом для фасаду ${p.doorMin}–${p.doorMax} мм, а фасад ${T} мм.`)}}m.fit.hinge=st} }
+  { const ds=m.sec.map((s,k)=>[s,k]).filter(([s])=>s.drw&&s.drw.length),p=c.fitData&&c.fitData.slide;
+    if(ds.length){if(!p||p.kt==null)m.fit.slide='unknown';else{let st='ok';
+      if(p.kt>m.SD){st='bad';m.errs.push(`Напрямні шухляд: за паспортом потрібна глибина корпусу KT ${p.kt} мм, а глибина секції ${Math.round(m.SD)} мм.`)}
+      for(const [s,k] of ds)if(p.length!=null&&p.length!==s.nom){st='bad';m.warn.push(`Секція ${k+1}: напрямна ${p.length} мм, а шухляду розраховано на ${s.nom} мм. Візьміть напрямну ${s.nom} мм.`)}
+      m.fit.slide=st}} }
   const L=+c.lvl, E={0:0,1:.5,2:2};
   for(const p of m.parts){p.sL=p.L-E[p.e[2]]-E[p.e[3]];p.sW=p.W-E[p.e[0]]-E[p.e[1]]}
   const dC=DECORS.find(d=>d.id===c.decC), dF=DECORS.find(d=>d.id===c.decF);
@@ -1258,7 +1270,7 @@ function run(spec){
     parts:m.parts.map(p=>({name:p.name,L:p.L,W:p.W,saw_L:p.sL,saw_W:p.sW,qty:p.qty,mat:p.mat,edges:p.e})),
     labels, hardware_counts:m.hw, holes:m.holes, cups:m.cups,
     cuts:m.cuts, glass:{doors:m.glassDoors,shelves:m.glassShelves}, weights:m.weights, risks:m.risks, questions:XT.questions(m,c),
-    capacity:capacity(m), hinge:c.hinge?Object.assign({id:c.hinge},HINGES[c.hinge]):null,
+    capacity:capacity(m), fit:m.fit||{hinge:null,slide:null}, hinge:c.hinge?Object.assign({id:c.hinge},HINGES[c.hinge]):null,
     drill:m.dp.pieces.map(p=>({name:p.name,code:p.code||'',qty:p.qty,L:p.L,W:p.W,holes:p.h,edge_holes:p.edge})),
     sheets:{oversize:[...overOf(r.sC),...overOf(r.sF),...overOf(r.sH),...overOf(r.sK)].map(p=>({name:p.name,L:p.sL,W:p.sW})),corpus:sheetOut(r.sC),fronts:sheetOut(r.sF),hdf:sheetOut(r.sH),doors10:sheetOut(r.sK),new_corpus:nNew(r.sC),new_fronts:nNew(r.sF)},
     remnants:r.an.map(a=>({name:a.name,decor:a.dec.id,new_sheets:a.n,last_use:a.use,overpay:a.overpay,usable:a.lo.map(x=>({L:x.L,W:x.W})),usable_value:a.val,plus_one_loss:a.plusOne,saved_sheets:a.saved})),

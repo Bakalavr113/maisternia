@@ -1,8 +1,8 @@
 // 3D-модель товару: паспорт Hettich і файл виробника. Будується по потребі — коли товар стоїть у виробі.
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three'; import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'; import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { articleOf, hettichUrls, MODEL_STATE, modelState, needPasport, withMiss, withModel, withPasport, type Pasport } from '../domain/model3d';
-import { usedIds } from '../domain/catalogEdit';
+import { articleOf, hettichUrls, MODEL_STATE, modelState, needPasport, withMiss, withModel, withPasport, type Models, type Pasport } from '../domain/model3d';
+import { usedArticles } from '../domain/catalogEdit';
 import type { CatalogItem, Item } from '../domain/types';
 import { fetchPasport, modelUrl, notFound, server, uploadStep, useServer } from '../server';
 import { setDb, useDb } from '../store';
@@ -24,25 +24,34 @@ const ROWS: [keyof Pasport, string, (p: Pasport) => string | null][] = [
   ['eb', 'Монтажна ширина EB', p => p.eb != null ? `${n(p.eb)} мм` : null],
   ['load', 'Навантаження', p => p.load != null ? `${n(p.load)} кг` : null],
 ];
-/** Зміна товару від його поточного стану: відповідь сервера приходить пізніше, і старий знімок затер би паспорт. */
-const put = (id: string, f: (c: CatalogItem) => CatalogItem) => setDb(d => ({ ...d, catalog: d.catalog.map(x => x.id === id ? f(x) : x) }));
+/** Зміна моделей від поточного стану: відповідь сервера приходить пізніше, і старий знімок затер би інше. */
+const put = (f: (M: Models) => Models) => setDb(d => ({ ...d, models: f(d.models || {}) }));
 
-/** Паспорти по потребі: відкрили виріб — товари Hettich у ньому без паспорта отримують його з eShop, по одному. */
+/** Паспорти по потребі: відкрили виріб — артикули Hettich у ньому (товари й завіса з рушія) без паспорта отримують його з eShop, по одному. */
 export function usePasports(it: Item) {
-  const db = useDb(), key = needPasport(usedIds(it), db.catalog, today()).map(x => x.id).join();
+  const db = useDb(), need = needPasport(usedArticles(it, db.catalog), db.models || {}, today()), key = need.join();
   useEffect(() => { if (!key) return; let stop = false; void (async () => {
     if (!(await server())) return;
-    for (const { id, a } of needPasport(usedIds(it), db.catalog, today())) { if (stop) return;
-      try { const r = await fetchPasport(a); put(id, x => withPasport(x, r.pasport, r.url, today())) }
-      catch (e) { if (notFound(e)) put(id, x => withMiss(x, today())); else return } }
-  })(); return () => { stop = true } }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+    for (const a of key.split(',')) { if (stop) return;
+      try { const r = await fetchPasport(a); put(M => withPasport(M, a, r.pasport, r.url, today())) }
+      catch (e) { if (notFound(e)) put(M => withMiss(M, a, today())); else return } }
+  })(); return () => { stop = true } }, [key]);
+}
+
+const FIT_WHAT = { hinge: 'Завіси', slide: 'Напрямні' } as const;
+/** «Чи влізе» з рушія: ok лише з паспортом; без нього — «невідомо», не «підходить». */
+export function FitNote({ what, fit, name, art }: { what: 'hinge' | 'slide'; fit?: { hinge: string | null; slide: string | null }; name: string; art: boolean }) {
+  const st = fit?.[what]; if (!st) return null; const W = FIT_WHAT[what];
+  return st === 'ok' ? <p className="k-small"><Badge tone="ok">підходить</Badge> {W} за паспортом Hettich.</p>
+    : st === 'bad' ? <p className="k-small"><Badge tone="bad">не підходить</Badge> {W}: причина в помилках розрахунку.</p>
+    : <p className="k-small"><Badge tone="warn">невідомо</Badge> {W}: {art ? 'паспорта Hettich ще немає. Програма візьме його з eShop, коли запущено npm run dev.' : `${name ? name + ' — ' : ''}паспорти програма поки бере лише в Hettich.`}</p>;
 }
 
 export function ModelBlock({ c }: { c: CatalogItem }) {
-  const a = articleOf(c), srv = useServer(), [busy, sb] = useState(''), m = c.model, st = modelState(c);
+  const a = articleOf(c), srv = useServer(), [busy, sb] = useState(''), db = useDb(), m = a ? db.models?.[a] : undefined, st = modelState(m);
   if (!a) return null;
-  const pas = async () => { sb('pas'); try { const r = await fetchPasport(a); put(c.id, x => withPasport(x, r.pasport, r.url, today())); toast('Розміри з Hettich записано', 'ok') } catch (e) { if (notFound(e)) put(c.id, x => withMiss(x, today())); toast((e as Error).message, 'bad') } sb('') };
-  const step = async (f: File) => { sb('step'); try { const r = await uploadStep(a, f); put(c.id, x => withModel(x, r, today())); toast(`Модель додано: ${r.size.map(n).join(' × ')} мм`, 'ok') } catch (e) { toast((e as Error).message, 'bad') } sb('') };
+  const pas = async () => { sb('pas'); try { const r = await fetchPasport(a); put(M => withPasport(M, a, r.pasport, r.url, today())); toast('Розміри з Hettich записано', 'ok') } catch (e) { if (notFound(e)) put(M => withMiss(M, a, today())); toast((e as Error).message, 'bad') } sb('') };
+  const step = async (f: File) => { sb('step'); try { const r = await uploadStep(a, f); put(M => withModel(M, a, r, today())); toast(`Модель додано: ${r.size.map(n).join(' × ')} мм`, 'ok') } catch (e) { toast((e as Error).message, 'bad') } sb('') };
   const rows = m?.pasport ? ROWS.map(([k, l, f]) => [k, l, f(m.pasport!)] as const).filter(r => r[2]) : [];
   return <section className="k-model" aria-labelledby={'mdl-' + c.id}>
     <h3 id={'mdl-' + c.id}>3D-модель <Badge tone={st === 'pryblyzno' ? 'warn' : 'info'}>{MODEL_STATE[st]}</Badge></h3>

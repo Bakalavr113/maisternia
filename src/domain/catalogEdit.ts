@@ -1,10 +1,14 @@
 /** Видалення й відновлення товарів каталогу. Товар у виробі не видаляється: інакше шафа втратить плиту чи фурнітуру. */
 import type { CatalogItem, Db, Item } from './types';
 import { SEED } from './catalog';
-import { pushOf, slideOf } from './calc';
+import { HINGES, pushOf, slideOf } from './calc';
+import { articleOf } from './model3d';
 
 /** Які товари каталогу стоять у виробі. */
 export const usedIds = (it: Item) => [...new Set([it.body, it.front, it.handle?.itemId, pushOf(it), slideOf(it), ...it.extras.map(x => x.itemId)].filter((x): x is string => !!x))];
+/** Артикули Hettich виробу: товари каталогу й варіанти завіси з рушія (розпашні двері). */
+export const usedArticles = (it: Item, cat: CatalogItem[]) => { const ids = new Set(usedIds(it)), h = it.config.doors === '1' && it.config.hinge ? HINGES[it.config.hinge]?.art : undefined;
+  return [...new Set([...cat.filter(c => ids.has(c.id)).map(articleOf), ...Object.values(h || {})].filter((x): x is string => !!x))] };
 /** Де стоїть товар: назви виробів. */
 export const usage = (db: Db, id: string) => db.items.filter(i => usedIds(i).includes(id)).map(i => i.name || i.code);
 export const visible = (L: CatalogItem[]) => L.filter(c => !c.hidden);

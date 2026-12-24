@@ -1,4 +1,4 @@
-import { extras as XT, shafa } from '../engine/engine.gen.js'; import { drill, kit, mountHoles } from './kit'; import { CARDS } from './mount'; import type { Rem, CatalogItem, Config, CustomSection, Item } from './types'; import { uid } from './types';
+import { extras as XT, shafa } from '../engine/engine.gen.js'; import { articleOf, type Models } from './model3d'; import { drill, kit, mountHoles } from './kit'; import { CARDS } from './mount'; import type { Rem, CatalogItem, Config, CustomSection, Item } from './types'; import { uid } from './types';
 export const T = 18;
 /** Пилка ВіЯру 5,5 мм + фуга 0,5 мм з двох сторін під крайку (vp.viyar.ua, виробничі обмеження). */
 export const KERF = 6.5;
@@ -8,7 +8,7 @@ export const pushOf = (it: Item) => it.pushId || 'p-137363';
 /** Без ручок шухляду за дверима відкривають натисканням. */
 export const slideOf = (it: Item) => it.slideId || (it.config.open === 'push' ? 's-p2o500' : 's-96073');
 export const SECTION: [string, string][] = [['long', 'Довге вішання'], ['shortsh', 'Вішання й полиці'], ['drawers', 'Вішання й 2 шухляди'], ['shelves', 'Полиці'], ['trousers', 'Брючниця'], ['shoes', 'Рамки для взуття'], ['basket', 'Кошик для білизни'], ['iron', 'Прасувальна дошка'], ['lift', 'Гардеробний ліфт'], ['glass', 'Скляні полиці'], ['custom', 'Своє наповнення']];
-export const HINGES = shafa.HINGES as Record<string, { name: string; full: number | null; h: number | null; angle: number; soft: boolean; spring: boolean; lvl: string; use: string }>;
+export const HINGES = shafa.HINGES as Record<string, { art?: Record<string, string>; name: string; full: number | null; h: number | null; angle: number; soft: boolean; spring: boolean; lvl: string; use: string }>;
 export function newItem(type: string, n: number, config: Partial<Config> = {}): Item {
   return { id: uid(), type, code: 'Ш' + n, name: 'Шафа', body: 'b-Sw-8685SM', front: 'b-Eg-U702ST9', handle: { itemId: 'h-191333', type: 'bar', cc: 160 }, extras: [], drillBy: 'viyar', articlesOk: false, label: { w: 43, h: 25 },
     config: { nW: 1800, nH: 2600, nD: 620, nS: 3, secs: ['long', 'drawers', 'shelves'], doors: '1', open: 'push', hinge: 'sensys_push', toFloor: true, sidesF: true, base: 'sides', topF: 90, lvl: '1', coef: 1.8, asm: 12, usd: 45.22, pH: 700, kerf: KERF, ...config },
@@ -18,6 +18,7 @@ export interface Line { name: string; amount: string; uah: number }
 export interface Result { r: any; errors: string[]; warnings: string[]; blocks: string[]; drill: ReturnType<typeof drill>; kit: ReturnType<typeof kit>; lines: Line[]; cost: number; price: number; asm: number; diy: number; holes: number; siteHoles: number; extras: { x: Item['extras'][number]; c: CatalogItem; fit: 'ok' | 'bad' | 'unknown'; why: string; inner: number }[] }
 /** Залишки зі складу однакові для всіх розрахунків: їх ставить store, коли змінюється база. */
 let STOCK: Rem[] = []; export const setStock = (s: Rem[]) => { STOCK = s };
+let MODELS: Models = {}; export const setModels = (m: Models) => { MODELS = m };
 export function specOf(it: Item, cat: CatalogItem[], stock: Rem[] = STOCK) {
   const B = cat.find(c => c.id === it.body), F = cat.find(c => c.id === it.front), H = cat.find(c => c.id === it.handle.itemId);
   const reg = (b?: CatalogItem) => { if (!b) return; const D = shafa.DECORS as any[], i = D.findIndex(d => d.id === b.id), v = { id: b.id, name: `${b.brand} ${b.code} ${b.name}`, c: b.color || '#ccc', grain: !!b.grain }; if (i < 0) D.push(v); else D[i] = v };
@@ -27,6 +28,10 @@ export function specOf(it: Item, cat: CatalogItem[], stock: Rem[] = STOCK) {
   if (it.drillBy === 'self') Object.assign(c, { sDrill: 0, sCup: 0 });
   if (c.doors === '1' && c.doorPos === 'inset') c.open = 'handle';
   if (c.doors === '1') { const ok = c.hinge && HINGES[c.hinge] && HINGES[c.hinge].spring === (c.open === 'handle'); if (!ok) c.hinge = c.open === 'handle' ? 'sensys_soft' : 'sensys_push' } else delete c.hinge;
+  // паспорти виробника для «чи влізе»: рушій порівнює сам, тут лише дані (src/domain/model3d.ts)
+  { const P = (a?: string | null) => a ? MODELS[a]?.pasport : undefined, H = c.hinge ? HINGES[c.hinge]?.art : undefined, sl = cat.find(x => x.id === slideOf(it)), sp = P(sl && articleOf(sl));
+    const hinge = H ? Object.fromEntries(Object.entries(H).flatMap(([k, a]) => { const p = P(a); return p?.doorMin != null && p.doorMax != null ? [[k, { doorMin: p.doorMin, doorMax: p.doorMax }]] : [] })) : {};
+    const fd = { ...(Object.keys(hinge).length ? { hinge } : {}), ...(sp?.kt != null ? { slide: { kt: sp.kt, ...(sp.length != null ? { length: sp.length } : {}) } } : {}) }; if (Object.keys(fd).length) c.fitData = fd; else delete c.fitData }
   if (!c.kerf || +c.kerf < KERF) c.kerf = KERF; // старі проєкти мали 4 мм
   const pr = (id: string) => cat.find(x => x.id === id)?.price ?? undefined, clean = (o: Record<string, number | undefined>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
   c.hwPrices = { ...clean({ handle: H?.price ?? undefined, push: pr(pushOf(it)), slide: pr(slideOf(it)), rail: pr('o-rail'), holder: pr('o-holder'), conf: pr('o-conf'), cap: pr('o-cap'), pin: pr('o-pin'), leg: pr('o-leg') }), ...(c.hwPrices as object || {}) };

@@ -24,14 +24,14 @@ export function pageText(html: string): string {
   return html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&(#?\w+);/g, (m, k) => ENT[k] ?? (k[0] === '#' ? String.fromCharCode(+k.slice(1)) : m)).replace(/\s+/g, ' ').trim();
 }
 const num = (s: string) => +s.replace(',', '.');
-// [поле, шаблон]. Лише підписи, бачені на справжніх сторінках 24.12.2026: завіса — de_EN, напрямна — pl_PL. Новий підпис — з прикладом у тесті.
+// [поле, шаблон]. Лише підписи, бачені на справжніх сторінках 24.12.2026: завіса — de_EN і pl_PL (9071313), напрямна — pl_PL. Новий підпис — з прикладом у тесті.
 const F: [keyof Pasport, RegExp][] = [
-  ['cup', /Cup diameter (\d+(?:[.,]\d+)?) mm/],
-  ['cupDepth', /Cup depth (\d+(?:[.,]\d+)?) mm/],
-  ['doorMin', /Min\. door thickness (\d+(?:[.,]\d+)?) mm/],
-  ['doorMax', /Max\. door thickness (\d+(?:[.,]\d+)?) mm/],
-  ['angle', /Opening angle (\d+(?:[.,]\d+)?) ?°/],
-  ['base', /\bBase (\d+(?:[.,]\d+)?) mm/],
+  ['cup', /(?:Cup diameter|Średnica puszki) (\d+(?:[.,]\d+)?) mm/],
+  ['cupDepth', /(?:Cup depth|Głębokość puszki) (\d+(?:[.,]\d+)?) mm/],
+  ['doorMin', /Min\. (?:door thickness|grubość drzwi) (\d+(?:[.,]\d+)?) mm/],
+  ['doorMax', /Max\. (?:door thickness|grubość drzwi) (\d+(?:[.,]\d+)?) mm/],
+  ['angle', /(?:Opening angle|Kąt otwarcia) (\d+(?:[.,]\d+)?) ?°/],
+  ['base', /\b(?:Base|Baza) (\d+(?:[.,]\d+)?) mm/],
   ['length', /Długość nominalna (\d+(?:[.,]\d+)?) mm/],
   ['kt', /\bKT (\d+(?:[.,]\d+)?) mm/],
   ['b1', /\bb1 (\d+(?:[.,]\d+)?) mm/],
@@ -48,19 +48,24 @@ export function parsePasport(text: string, article: string): Pasport | null {
   const p: Pasport = {};
   for (const [k, r] of F) { const m = text.match(r); const v = m?.[1]; if (v != null) (p as Record<string, number>)[k] = num(v) }
   if (!Object.keys(p).length) return null;
-  const d = text.match(/Drilling pattern (TH \d+ x \d+(?:,\d+)? mm)/); if (d) p.drill = d[1];
-  const o = text.match(/Door mounting option (overlay|inset|half overlay)/); if (o) p.mounting = o[1];
+  const d = text.match(/(?:Drilling pattern|Rozstaw nawierceń) (TH \d+ x \d+(?:,\d+)? mm)/); if (d) p.drill = d[1];
+  const o = text.match(/Door mounting option (overlay|inset|half overlay)/), pl = /Położenie drzwi drzwi nakładane/.test(text); if (o) p.mounting = o[1]; else if (pl) p.mounting = 'overlay'; // інші польські варіанти ще не бачили
   return p;
 }
-export const withPasport = (c: CatalogItem, p: Pasport, url: string, at: string): CatalogItem => ({ ...c, model: { ...c.model, pasport: p, url, at } });
-export const withModel = (c: CatalogItem, f: { file: string; tri: number; size: [number, number, number] }, at: string): CatalogItem => ({ ...c, model: { ...c.model, file: f.file, fileAt: at, tri: f.tri, size: f.size } });
-export const modelState = (c: CatalogItem): ModelState => c.model?.file ? 'vyrobnyk' : c.model?.pasport ? 'pasport' : 'pryblyzno';
+/** Паспорти й моделі за артикулом: одна завіса Hettich може бути і в каталозі, і в рушії (сімейство Sensys), а паспорт у неї один. */
+export type Models = Record<string, ModelRef>;
+export const withPasport = (M: Models, a: string, p: Pasport, url: string, at: string): Models => ({ ...M, [a]: { ...M[a], pasport: p, url, at, miss: undefined } });
+export const withModel = (M: Models, a: string, f: { file: string; tri: number; size: [number, number, number] }, at: string): Models => ({ ...M, [a]: { ...M[a], file: f.file, fileAt: at, tri: f.tri, size: f.size } });
+export const withMiss = (M: Models, a: string, at: string): Models => ({ ...M, [a]: { ...M[a], miss: at } });
+export const modelState = (m?: ModelRef): ModelState => m?.file ? 'vyrobnyk' : m?.pasport ? 'pasport' : 'pryblyzno';
 /** Ім'я файлу моделі: лише цифри артикула, щоб запит не вийшов за katalog/modeli. */
 export const modelFile = (a: string) => /^\d{7}$/.test(a) ? `${a}.glb` : null;
-export const withMiss = (c: CatalogItem, at: string): CatalogItem => ({ ...c, model: { ...c.model, miss: at } });
 const days = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 864e5;
-/** Товари виробу (usedIds з catalogEdit), яким бракує паспорта: модель будуємо лише для того, що справді використано. */
-export function needPasport(used: string[], cat: CatalogItem[], today: string): { id: string; a: string }[] {
-  const ids = new Set(used);
-  return cat.flatMap(c => { const a = ids.has(c.id) ? articleOf(c) : null; return a && !c.model?.pasport && !(c.model?.miss && days(c.model.miss, today) < 30) ? [{ id: c.id, a }] : [] });
+/** Артикули виробу (usedArticles з catalogEdit), яким бракує паспорта. Не знайшли — не питаємо 30 днів. */
+export const needPasport = (arts: string[], M: Models, today: string): string[] => [...new Set(arts)].filter(a => !M[a]?.pasport && !(M[a]?.miss && days(M[a].miss!, today) < 30));
+/** Моделі з першої версії лежали в товарах каталогу: переносимо в models за артикулом. */
+export function liftModels(cat: CatalogItem[], M: Models = {}): { catalog: CatalogItem[]; models: Models } {
+  const out = { ...M }; let moved = false;
+  const catalog = cat.map(c => { const o = c as CatalogItem & { model?: ModelRef }; if (!o.model) return c; moved = true; const a = articleOf(c); if (a) out[a] = { ...o.model, ...out[a] }; const { model, ...rest } = o; void model; return rest });
+  return moved ? { catalog, models: out } : { catalog: cat, models: M };
 }

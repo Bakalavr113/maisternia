@@ -645,6 +645,37 @@ def validate(spec, r):
             if row and hg[key] is None and not (spec.get("config", {}).get("hwPrices") or {}).get("hinge" if key == "full" else "hingeHalf"):
                 W.append(f"{nm} {hg['name']}: ціну не знайдено, у кошторисі типова оцінка.")
 
+    # 7в. «Чи влізе» за паспортом виробника (config.fitData). Своя оцінка: немає паспорта для варіанта — "unknown".
+    fd = c.get("fitData") or (spec.get("config") or {}).get("fitData") or {}
+    hwc = r.get("hardware_counts") or {}
+    variants = [k for k, n in (("full", "hingeFull"), ("h", "hingeHalf"), ("inset", "hingeInset")) if hwc.get(n)]
+    want_h = None
+    if variants:
+        want_h = "ok"
+        for k in variants:
+            p = (fd.get("hinge") or {}).get(k) or {}
+            if p.get("doorMin") is None or p.get("doorMax") is None:
+                want_h = "unknown" if want_h == "ok" else want_h
+            elif T < p["doorMin"] or T > p["doorMax"]:
+                want_h = "bad"
+                if not any("за паспортом для фасаду" in e for e in r.get("errors", [])):
+                    E.append(f"Петля ({k}): фасад {T} мм поза паспортом {p['doorMin']}–{p['doorMax']} мм, а рушій цього не сказав.")
+    drw = [s for s in r["sections"] if s["drawers"]]
+    sp = fd.get("slide") or {}
+    want_s = None if not drw else "unknown" if sp.get("kt") is None else "ok"
+    if want_s == "ok":
+        if sp["kt"] > g["SD"]:
+            want_s = "bad"
+            if not any(f"KT {sp['kt']} мм" in e for e in r.get("errors", [])):
+                E.append(f"Напрямна: KT {sp['kt']} мм більше за глибину секції {g['SD']:.0f} мм, а рушій цього не сказав.")
+        if sp.get("length") is not None and any(s.get("nominal") != sp["length"] for s in drw):
+            want_s = "bad"
+    got = r.get("fit") or {}
+    if got.get("hinge") != want_h:
+        E.append(f"Сумісність петель: рушій «{got.get('hinge')}», перевірка «{want_h}».")
+    if got.get("slide") != want_s:
+        E.append(f"Сумісність напрямних: рушій «{got.get('slide')}», перевірка «{want_s}».")
+
     # 7б. Шухляди: геометрія під кулькові напрямні 45 мм (зазор 12,5 мм на бік) і глибина напрямної
     for sec in r["sections"]:
         if not sec["drawers"]:

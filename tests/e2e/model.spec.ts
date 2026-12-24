@@ -45,3 +45,23 @@ test('без сервера програми — пояснення заміст
   const m = page.getByRole('dialog').getByRole('region', { name: /3D-модель/ });
   await expect(m).toContainText('npm run dev'); await expect(m.getByRole('button', { name: 'Взяти розміри з Hettich' })).toHaveCount(0);
 });
+
+// Виріб використовує завісу з рушія (сімейство Sensys): паспорт її артикулів береться сам, а «чи влізе» рахує рушій.
+async function itemWith(page: Page, door: [number, number], calls: string[]) {
+  await page.route('**/api/kataloh/**', r => { const u = r.request().url(); calls.push(u.replace(/^.*\/api\/kataloh/, '')); const json = (b: object, s = 200) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(b) });
+    if (u.endsWith('/stan')) return json({ running: false }); const a = u.match(/pasport\?a=(\d{7})/)?.[1]; if (a) return json({ url: 'https://shop.hettich.com/de_EN/p/' + a, pasport: { cup: 35, doorMin: door[0], doorMax: door[1] } }); return json({ items: [] }) });
+  await page.goto(URL0); await page.locator('.oc').first().click(); await page.locator('.pc a').first().click(); await expect(page.locator('.view3d canvas')).toBeVisible();
+}
+test('виріб: паспорт завіси з рушія береться сам, фасад 18 мм у межах — підходить', async ({ page }) => {
+  const calls: string[] = [], err: string[] = []; page.on('pageerror', e => err.push(e.message)); await itemWith(page, [15, 28], calls);
+  await expect(page.getByText('Завіси за паспортом Hettich.')).toBeVisible();
+  expect(calls.filter(c => c.startsWith('/pasport')).length).toBeGreaterThan(0); expect(err).toEqual([]);
+});
+test('виріб: фасад 18 мм поза паспортом — не підходить і помилка з числами', async ({ page }) => {
+  await itemWith(page, [10, 17], []);
+  await expect(page.getByText('Завіси: причина в помилках розрахунку.')).toBeVisible(); await expect(page.getByText(/за паспортом для фасаду 10–17 мм, а фасад 18 мм/).first()).toBeVisible();
+});
+test('виріб без сервера: завіси «невідомо», а не «підходить»', async ({ page }) => {
+  await page.goto('file://' + path.resolve('dist/index.html')); await page.locator('.oc').first().click(); await page.locator('.pc a').first().click();
+  await expect(page.getByText(/Завіси: паспорта Hettich ще немає/)).toBeVisible(); await expect(page.getByText('Завіси за паспортом Hettich.')).toHaveCount(0);
+});
