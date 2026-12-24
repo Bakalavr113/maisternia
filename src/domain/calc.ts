@@ -31,7 +31,7 @@ export function specOf(it: Item, cat: CatalogItem[], stock: Rem[] = STOCK) {
   // паспорти виробника для «чи влізе»: рушій порівнює сам, тут лише дані (src/domain/model3d.ts)
   { const P = (a?: string | null) => a ? MODELS[a]?.pasport : undefined, H = c.hinge ? HINGES[c.hinge]?.art : undefined, sl = cat.find(x => x.id === slideOf(it)), sp = P(sl && articleOf(sl));
     const hinge = H ? Object.fromEntries(Object.entries(H).flatMap(([k, a]) => { const p = P(a); return p?.doorMin != null && p.doorMax != null ? [[k, { doorMin: p.doorMin, doorMax: p.doorMax }]] : [] })) : {};
-    const fd = { ...(Object.keys(hinge).length ? { hinge } : {}), ...(sp?.kt != null ? { slide: { kt: sp.kt, ...(sp.length != null ? { length: sp.length } : {}) } } : {}) }; if (Object.keys(fd).length) c.fitData = fd; else delete c.fitData }
+    const fd = { ...(Object.keys(hinge).length ? { hinge } : {}), ...(sp?.kt != null ? { slide: { kt: sp.kt, ...(sp.length != null ? { length: sp.length } : {}), ...(sp.eb != null ? { eb: sp.eb } : {}) } } : {}) }; if (Object.keys(fd).length) c.fitData = fd; else delete c.fitData }
   if (!c.kerf || +c.kerf < KERF) c.kerf = KERF; // старі проєкти мали 4 мм
   const pr = (id: string) => cat.find(x => x.id === id)?.price ?? undefined, clean = (o: Record<string, number | undefined>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
   c.hwPrices = { ...clean({ handle: H?.price ?? undefined, push: pr(pushOf(it)), slide: pr(slideOf(it)), rail: pr('o-rail'), holder: pr('o-holder'), conf: pr('o-conf'), cap: pr('o-cap'), pin: pr('o-pin'), leg: pr('o-leg') }), ...(c.hwPrices as object || {}) };

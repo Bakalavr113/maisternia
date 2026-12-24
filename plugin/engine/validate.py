@@ -649,6 +649,9 @@ def validate(spec, r):
     fd = c.get("fitData") or (spec.get("config") or {}).get("fitData") or {}
     hwc = r.get("hardware_counts") or {}
     variants = [k for k, n in (("full", "hingeFull"), ("h", "hingeHalf"), ("inset", "hingeInset")) if hwc.get(n)]
+    # вкладні двері — з config, а не з підрахунку рушія: якщо рушій сплутає вид петлі, паспорт звіримо з правильним
+    if c.get("doors") == "1" and c.get("doorPos") == "inset" and variants and variants != ["inset"]:
+        E.append(f"Вкладні двері, а рушій рахує петлі {', '.join(variants)}.")
     want_h = None
     if variants:
         want_h = "ok"
@@ -662,14 +665,16 @@ def validate(spec, r):
                     E.append(f"Петля ({k}): фасад {T} мм поза паспортом {p['doorMin']}–{p['doorMax']} мм, а рушій цього не сказав.")
     drw = [s for s in r["sections"] if s["drawers"]]
     sp = fd.get("slide") or {}
-    want_s = None if not drw else "unknown" if sp.get("kt") is None else "ok"
+    want_s = None if not drw else "unknown" if sp.get("kt") is None or sp.get("eb") is not None else "ok"
     if want_s == "ok":
         if sp["kt"] > g["SD"]:
             want_s = "bad"
             if not any(f"KT {sp['kt']} мм" in e for e in r.get("errors", [])):
                 E.append(f"Напрямна: KT {sp['kt']} мм більше за глибину секції {g['SD']:.0f} мм, а рушій цього не сказав.")
         if sp.get("length") is not None and any(s.get("nominal") != sp["length"] for s in drw):
-            want_s = "bad"
+            want_s = "warn" if want_s == "ok" else want_s
+            if not any(f"напрямна {sp['length']} мм, а шухляду розраховано" in w for w in r.get("warnings", [])):
+                E.append(f"Напрямна {sp['length']} мм не тієї довжини, а рушій не попередив.")
     got = r.get("fit") or {}
     if got.get("hinge") != want_h:
         E.append(f"Сумісність петель: рушій «{got.get('hinge')}», перевірка «{want_h}».")

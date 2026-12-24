@@ -76,6 +76,7 @@ describe('паспорт по потребі', () => {
   it('артикули виробу: Hettich з каталогу й варіанти завіси з рушія', () => {
     expect(usedArticles(item, [H, M]).sort()).toEqual(['9071205', '9071206', '9071207', '9267405']);
     expect(usedArticles({ ...item, config: { ...item.config, doors: '0' } }, [H, M])).toEqual(['9267405']);
+    expect(usedArticles(item, [], { hingeFull: 8, hingeHalf: 0, hingeInset: 0 })).toEqual(['9071205']); // лише варіанти, що стоять
   });
   it('бракує паспорта — лише без паспорта; не знайшли — не питаємо 30 днів', () => {
     expect(needPasport(['9267405', '9071205'], withPasport({}, '9071205', { doorMin: 15 }, 'u', 'd'), '2026-12-24')).toEqual(['9267405']);

@@ -54,8 +54,9 @@ async function itemWith(page: Page, door: [number, number], calls: string[]) {
 }
 test('виріб: паспорт завіси з рушія береться сам, фасад 18 мм у межах — підходить', async ({ page }) => {
   const calls: string[] = [], err: string[] = []; page.on('pageerror', e => err.push(e.message)); await itemWith(page, [15, 28], calls);
-  await expect(page.getByText('Завіси за паспортом Hettich.')).toBeVisible();
-  expect(calls.filter(c => c.startsWith('/pasport')).length).toBeGreaterThan(0); expect(err).toEqual([]);
+  await expect(page.getByText('Завіси за паспортом Hettich: товщина фасаду.')).toBeVisible();
+  const P = calls.filter(c => c.startsWith('/pasport')); expect(P.length).toBeGreaterThan(0); expect(new Set(P).size).toBe(P.length); // кожен артикул — один раз
+  expect(err).toEqual([]);
 });
 test('виріб: фасад 18 мм поза паспортом — не підходить і помилка з числами', async ({ page }) => {
   await itemWith(page, [10, 17], []);
@@ -63,5 +64,5 @@ test('виріб: фасад 18 мм поза паспортом — не під
 });
 test('виріб без сервера: завіси «невідомо», а не «підходить»', async ({ page }) => {
   await page.goto('file://' + path.resolve('dist/index.html')); await page.locator('.oc').first().click(); await page.locator('.pc a').first().click();
-  await expect(page.getByText(/Завіси: паспорта Hettich ще немає/)).toBeVisible(); await expect(page.getByText('Завіси за паспортом Hettich.')).toHaveCount(0);
+  await expect(page.getByText(/Завіси: паспорта Hettich ще немає/)).toBeVisible(); await expect(page.getByText(/Завіси за паспортом Hettich/)).toHaveCount(0);
 });

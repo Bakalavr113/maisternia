@@ -12,6 +12,10 @@ describe.skipIf(!py)('незалежна перевірка: паспорт ви
   it('завіса й напрямна в межах паспорта — без помилок', () => { const v = checkFit({ hinge: { full: { doorMin: 15, doorMax: 28 } } }); expect(v.errors).toEqual([]) }, 60000);
   it('фасад поза паспортом — помилка рушія доходить до перевірки', () => { expect(checkFit({ hinge: { full: { doorMin: 10, doorMax: 17 } } }).errors.join()).toMatch(/за паспортом для фасаду 10–17 мм/) }, 60000);
   it('рушій назвав «підходить» без паспорта — перевірка не погоджується', () => { expect(checkFit({}, r => { r.fit.hinge = 'ok' }).errors.join()).toMatch(/Сумісність петель: рушій «ok», перевірка «unknown»/) }, 60000);
+  it('інша довжина напрямної — перевірка погоджується на «warn», а без попередження рушія — помилка', () => {
+    expect(checkFit({ slide: { kt: 263, length: 250 } }).errors.filter(e => /Сумісність|довжини/.test(e))).toEqual([]);
+    expect(checkFit({ slide: { kt: 263, length: 250 } }, r => { r.warnings = r.warnings.filter((w: string) => !/напрямна 250/.test(w)) }).errors.join()).toMatch(/Напрямна 250 мм не тієї довжини/);
+  }, 60000);
   it('рушій промовчав про KT — перевірка сама каже', () => { expect(checkFit({ slide: { kt: 900 } }, r => { r.errors = r.errors.filter((e: string) => !/KT/.test(e)) }).errors.join()).toMatch(/KT 900 мм більше за глибину секції/) }, 60000);
 });
 describe.skipIf(!py)('незалежна перевірка', () => {

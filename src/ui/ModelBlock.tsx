@@ -28,23 +28,25 @@ const ROWS: [keyof Pasport, string, (p: Pasport) => string | null][] = [
 const put = (f: (M: Models) => Models) => setDb(d => ({ ...d, models: f(d.models || {}) }));
 
 /** Паспорти по потребі: відкрили виріб — артикули Hettich у ньому (товари й завіса з рушія) без паспорта отримують його з eShop, по одному. */
-export function usePasports(it: Item) {
-  const db = useDb(), need = needPasport(usedArticles(it, db.catalog), db.models || {}, today()), key = need.join();
+const asked = new Set<string>(); // уже в дорозі: ререндер не встигає зупинити старий цикл, тож без цього артикул питався б двічі
+export function usePasports(it: Item, hw?: Record<string, number>) {
+  const db = useDb(), need = needPasport(usedArticles(it, db.catalog, hw), db.models || {}, today()).filter(a => !asked.has(a)), key = need.join();
   useEffect(() => { if (!key) return; let stop = false; void (async () => {
     if (!(await server())) return;
-    for (const a of key.split(',')) { if (stop) return;
+    for (const a of key.split(',')) { if (stop || asked.has(a)) return; asked.add(a);
       try { const r = await fetchPasport(a); put(M => withPasport(M, a, r.pasport, r.url, today())) }
-      catch (e) { if (notFound(e)) put(M => withMiss(M, a, today())); else return } }
+      catch (e) { if (notFound(e)) put(M => withMiss(M, a, today())); else { asked.delete(a); return } } }
   })(); return () => { stop = true } }, [key]);
 }
 
 const FIT_WHAT = { hinge: 'Завіси', slide: 'Напрямні' } as const;
 /** «Чи влізе» з рушія: ok лише з паспортом; без нього — «невідомо», не «підходить». */
-export function FitNote({ what, fit, name, art }: { what: 'hinge' | 'slide'; fit?: { hinge: string | null; slide: string | null }; name: string; art: boolean }) {
+export function FitNote({ what, fit, name, art, miss }: { what: 'hinge' | 'slide'; fit?: { hinge: string | null; slide: string | null }; name: string; art: boolean; miss?: boolean }) {
   const st = fit?.[what]; if (!st) return null; const W = FIT_WHAT[what];
-  return st === 'ok' ? <p className="k-small"><Badge tone="ok">підходить</Badge> {W} за паспортом Hettich.</p>
+  return st === 'ok' ? <p className="k-small"><Badge tone="ok">підходить</Badge> {W} за паспортом Hettich: {what === 'hinge' ? 'товщина фасаду' : 'глибина корпусу й довжина'}.</p>
+    : st === 'warn' ? <p className="k-small"><Badge tone="warn">інша довжина</Badge> {W}: див. попередження розрахунку.</p>
     : st === 'bad' ? <p className="k-small"><Badge tone="bad">не підходить</Badge> {W}: причина в помилках розрахунку.</p>
-    : <p className="k-small"><Badge tone="warn">невідомо</Badge> {W}: {art ? 'паспорта Hettich ще немає. Програма візьме його з eShop, коли запущено npm run dev.' : `${name ? name + ' — ' : ''}паспорти програма поки бере лише в Hettich.`}</p>;
+    : <p className="k-small"><Badge tone="warn">невідомо</Badge> {W}: {art ? (miss ? 'на сторінках Hettich паспорта не знайшли.' : 'паспорта Hettich ще немає, програма бере його з eShop, коли працює її сервер.') : `${name ? name + ' — ' : ''}паспорти програма поки бере лише в Hettich.`}</p>;
 }
 
 export function ModelBlock({ c }: { c: CatalogItem }) {

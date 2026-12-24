@@ -32,7 +32,8 @@ const SLIDE={
 SLIDE.starke=SLIDE.starke_lux;
 // Каталог петель: ціни сторінок 21.12.2026 (viyar.ua, epicentrk.ua) або проєкту 1740 від 16.12.2026. h — напівнакладна; null — ціну не знайдено.
 // spring:false — для push-to-open; soft — вбудований доводчик.
-// art — артикули Hettich (нікель) за назвами довідника viyar.ua 23.12.2026: Sensys 8675 без пружини, 8645i з дотягом, 8657i 165° (вкладної 8657i у ВіЯра немає).
+// art — артикули Hettich (нікель) за назвами довідника viyar.ua 23.12.2026 (розділ https://viyar.ua/ua/uzh/catalog/petli_i_aksessuary/): Sensys 8675 без пружини,
+// 8645i з дотягом, 8657i 165° (вкладної 8657i у ВіЯра немає). Варіант (overlay / half overlay / inset) звірено з паспортами https://shop.hettich.com/de_EN/p/<артикул> 24.12.2026.
 // За артикулом програма бере паспорт з eShop Hettich і передає монтажні розміри в config.fitData.
 const HINGES={
   muller_slide:{name:'Muller Slide-On 110°',full:20.10,h:null,angle:110,soft:false,spring:false,lvl:'економ',use:'з push-to-open; знімається викруткою'},
@@ -628,9 +629,10 @@ function estimate(c,m){
     if(used.length){let st='ok';for(const [k,,nm] of used){const p=F[k];if(!p||p.doorMin==null||p.doorMax==null){if(st==='ok')st='unknown';continue}
       if(T<p.doorMin||T>p.doorMax){st='bad';m.errs.push(`Петля ${nm}${HG?' '+HG.name:''}: за паспортом для фасаду ${p.doorMin}–${p.doorMax} мм, а фасад ${T} мм.`)}}m.fit.hinge=st} }
   { const ds=m.sec.map((s,k)=>[s,k]).filter(([s])=>s.drw&&s.drw.length),p=c.fitData&&c.fitData.slide;
-    if(ds.length){if(!p||p.kt==null)m.fit.slide='unknown';else{let st='ok';
+    // короб шухляди рахується під бокові кулькові 45 мм; у прихованих (є EB у паспорті) інша геометрія — її рушій не перевіряє
+    if(ds.length){if(!p||p.kt==null)m.fit.slide='unknown';else if(p.eb!=null){m.fit.slide='unknown';m.warn.push(`Напрямні шухляд приховані (EB ${p.eb}): короб рахується під кулькові 45 мм, тож чи підходить — невідомо.`)}else{let st='ok';
       if(p.kt>m.SD){st='bad';m.errs.push(`Напрямні шухляд: за паспортом потрібна глибина корпусу KT ${p.kt} мм, а глибина секції ${Math.round(m.SD)} мм.`)}
-      for(const [s,k] of ds)if(p.length!=null&&p.length!==s.nom){st='bad';m.warn.push(`Секція ${k+1}: напрямна ${p.length} мм, а шухляду розраховано на ${s.nom} мм. Візьміть напрямну ${s.nom} мм.`)}
+      for(const [s,k] of ds)if(p.length!=null&&p.length!==s.nom){if(st==='ok')st='warn';m.warn.push(`Секція ${k+1}: напрямна ${p.length} мм, а шухляду розраховано на ${s.nom} мм. Візьміть напрямну ${s.nom} мм.`)}
       m.fit.slide=st}} }
   const L=+c.lvl, E={0:0,1:.5,2:2};
   for(const p of m.parts){p.sL=p.L-E[p.e[2]]-E[p.e[3]];p.sW=p.W-E[p.e[0]]-E[p.e[1]]}
