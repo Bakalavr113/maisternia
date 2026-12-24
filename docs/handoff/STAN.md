@@ -35,7 +35,6 @@ main = 996d073 — довідник ВіЯру; каталог: сітка/та�
 ## Відкриті питання до власника
 - Перемкнути `origin` на SSH? Видалити злиті гілки `dyzain-systema`, `obolonka`, `panel-3d`?
 - `gh auth login` — щоб бачити CI.
-- Mobbin: увійти через `/mcp` → mobbin → Authenticate.
 
 ## Як перевірити
 `PATH="$PWD/.venv/bin:$PATH" npm run check` (pytest із `.venv`). Вітрина: `npm run build`, потім `dist/index.html#kit`.

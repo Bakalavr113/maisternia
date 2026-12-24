@@ -46,4 +46,4 @@ const f = useForm({ name: '', phone: '' }, { name: [need], phone: [need, phoneUA
 - Тема в JS: `isDark()`, `onTheme(cb)`; кольори 3D — `SCENE` у `kit/theme.ts` (three.js не читає CSS).
 - E2E шукають поля за підписом: `field(page, 'Ширина ніші')` з `tests/e2e/helpers.ts`.
 - Ширина 390 px без горизонтальної прокрутки, обидві теми, `prefers-reduced-motion` і `prefers-reduced-transparency` враховано в токенах.
-- Референс вигляду: `docs/ref/crm-leads-list.png`. Ідеї: Mobbin (MCP `mobbin`, якщо підключено). Беремо патерн, а не чужий бренд.
+- Референс вигляду: `docs/ref/crm-leads-list.png`. Як вирішувати, яким має бути екран, і як перевіряти — навичка `ux`.
