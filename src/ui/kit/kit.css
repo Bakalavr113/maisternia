@@ -145,11 +145,11 @@
 /* Каталог: панель, фільтри-чипи з кількістю, щільна сітка карток, картка товару */
 .k-grow { flex: 1 }
 .k-field.bare .k-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
-.k-cat { display: grid; grid-template-columns: 232px minmax(0, 1fr); column-gap: var(--k-sp-5); align-items: start; transition: grid-template-columns .28s var(--k-ease), column-gap .28s var(--k-ease) } .k-cat.closed { grid-template-columns: 0 minmax(0, 1fr); column-gap: 0 }
-.k-side-wrap { min-width: 0; overflow: hidden; transition: opacity .2s, visibility 0s } .k-cat.closed .k-side-wrap { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .28s } .k-side-wrap > .k-side { width: 232px }
+.k-cat { display: grid; grid-template-columns: 248px minmax(0, 1fr); column-gap: var(--k-sp-6); align-items: start; transition: grid-template-columns .28s var(--k-ease), column-gap .28s var(--k-ease) } .k-cat.closed { grid-template-columns: 0 minmax(0, 1fr); column-gap: 0 }
+.k-side-wrap { min-width: 0; overflow: hidden; transition: opacity .2s, visibility 0s } .k-cat.closed .k-side-wrap { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .28s } .k-side-wrap > .k-side { width: 248px }
 /* Каталог на комп'ютері: сторінка стоїть, панель і товари гортаються окремо */
 @media screen { html.k-fixed { overflow: hidden } }
-.k-cat.fixed { align-items: stretch } .k-cat.fixed > * { min-height: 0 } .k-cat.fixed .k-side-wrap { overflow-y: auto } .k-cat.fixed .k-side { position: static; max-height: none; overflow: visible; padding: 2px var(--k-sp-2) var(--k-sp-4) 2px }
+.k-cat.fixed { align-items: stretch } .k-cat.fixed > * { min-height: 0 } .k-cat.fixed .k-side-wrap { overflow-y: auto } .k-cat.fixed .k-side { position: static; max-height: none; overflow: visible; padding: 2px var(--k-sp-4) var(--k-sp-4) 2px }
 .k-cat.fixed .k-cat-main { height: 100% } .k-cat.fixed .k-cat-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 2px; margin: -2px }
 .k-cat-scroll { display: flex; flex-direction: column; gap: var(--k-sp-3) } .k-cat-scroll > * { margin: 0 } .k-cat-scroll > .k-btn { align-self: center }
 @media (prefers-reduced-motion: reduce) { .k-cat, .k-side-wrap { transition: none } }
@@ -205,7 +205,7 @@
 .k-table th { text-align: left; font-weight: 500; color: var(--k-text-3); padding: 10px var(--k-sp-3); white-space: nowrap; font-size: var(--k-fs-xs) }
 .k-table td { padding: 12px var(--k-sp-3); border-top: 1px solid var(--k-sep); vertical-align: middle; white-space: nowrap }
 .k-table tbody tr { transition: background var(--k-t) } .k-table tbody tr:hover { background: var(--k-row-hover) } .k-table tbody tr[aria-selected=true] { background: var(--k-row-on) }
-.k-table td:first-child, .k-table th:first-child { border-radius: var(--k-r) 0 0 var(--k-r); width: 36px } .k-table td:last-child, .k-table th:last-child { border-radius: 0 var(--k-r) var(--k-r) 0 }
+.k-table td:first-child, .k-table th:first-child { width: 36px }
 .k-table .k-check { margin: 0; min-height: 0 } .k-table .k-num { text-align: right; font-variant-numeric: tabular-nums } .k-table .k-who { display: flex; align-items: center; gap: var(--k-sp-3); font-weight: 600 }
 .k-avatar { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 11px; font-weight: 700; background: var(--k-violet-soft); color: var(--k-violet); object-fit: cover }
 .k-avatar.c1 { background: var(--k-mint-soft); color: var(--k-mint) } .k-avatar.c2 { background: var(--k-peach-soft); color: var(--k-peach) } .k-avatar.c3 { background: var(--k-accent-soft); color: var(--k-accent) }
