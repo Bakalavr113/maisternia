@@ -82,5 +82,8 @@
   "enabledPlugins": {
     "shafy-pid-viyar@maisternia": true,
     "superpowers@superpowers-marketplace": true
+  },
+  "env": {
+    "HANDOFF_STALE_SECONDS": "999999999"
   }
 }
