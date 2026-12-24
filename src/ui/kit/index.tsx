@@ -1,7 +1,7 @@
 // Дизайн-система «Майстерні»: усі кнопки, поля, перемикачі, вікна й повідомлення. Нові екрани беруть компоненти лише звідси.
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { firstError, need, parseNum, range, validateAll, type Errors, type Rule, type Rules } from './validate';
-export * from './validate'; export * from './theme';
+export * from './validate'; export * from './theme'; export * from './list';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 type Tone = 'ok' | 'warn' | 'bad' | 'accent' | 'info' | 'violet' | 'mint' | 'peach';
@@ -169,7 +169,7 @@ export function Sheet({ title, onClose, children, footer, wide }: { title: strin
 /* ── Повідомлення ───────────────────────────────────── */
 type T = { id: number; text: string; tone?: 'ok' | 'bad' }; let toasts: T[] = [], tid = 0; const tsubs = new Set<() => void>(), tping = () => tsubs.forEach(f => f());
 /** Коротке повідомлення внизу екрана на 3 с: «Збережено», «Не вдалося зберегти». */
-export function toast(text: string, tone?: 'ok' | 'bad') { const t = { id: ++tid, text, tone }; toasts = [...toasts, t]; tping(); setTimeout(() => { toasts = toasts.filter(x => x !== t); tping() }, 3000) }
+export function toast(text: string, tone?: 'ok' | 'bad') { const t = { id: ++tid, text, tone }; toasts = [...toasts, t].slice(-3); tping(); setTimeout(() => { toasts = toasts.filter(x => x !== t); tping() }, 3000) }
 export function Toasts() {
   const L = useSyncExternalStore(f => { tsubs.add(f); return () => tsubs.delete(f) }, () => toasts);
   return <div className="k-toasts" role="status" aria-live="polite">{L.map(t => <div key={t.id} className={cx('k-toast k-glass strong', t.tone && 't-' + t.tone)}>{t.text}</div>)}</div>;

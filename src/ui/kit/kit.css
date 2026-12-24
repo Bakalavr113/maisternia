@@ -169,7 +169,7 @@
 .k-fopt { display: flex; align-items: center; gap: var(--k-sp-2); min-height: 32px; padding: 4px 6px; border-radius: var(--k-r-sm); font-size: var(--k-fs-sm); cursor: pointer } .k-fopt:hover { background: var(--k-fill) } .k-fopt.off { opacity: .45; cursor: default }
 .k-fopt input { width: 16px; height: 16px; margin: 0; accent-color: var(--k-accent) } .k-fopt span:nth-of-type(1) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .k-seg.icons button { display: inline-flex; align-items: center; padding: 6px 10px } .k-seg button svg { display: block; flex: none }
-@media (max-width: 899px) { .k-cat { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 899px) { .k-cat, .k-cat.closed { grid-template-columns: minmax(0, 1fr); column-gap: 0 } }
 .k-cat-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-sp-2) } .k-cat-bar > * { margin: 0 } .k-cat-bar .k-search { flex: 1 1 260px; width: auto; max-width: 420px } .k-cat-bar .k-field { margin: 0 }
 .k-facets { display: flex; flex-direction: column; gap: var(--k-sp-2) } .k-facets > .k-btn { align-self: flex-start }
 .k-chip-n { margin-left: 6px; color: var(--k-text-3); font-weight: 500; font-variant-numeric: tabular-nums } .k-chip:disabled { opacity: .4; cursor: default }
