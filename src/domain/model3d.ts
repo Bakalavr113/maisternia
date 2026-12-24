@@ -79,7 +79,9 @@ const unit = (a: number[]): V3 => { const l = Math.hypot(a[0], a[1], a[2]); retu
 const r2 = (a: number[]): V3 => [a[0], a[1], a[2]].map(v => Math.round(v * 100) / 100 + 0) as V3;
 
 /** Шукає чашку ⌀35 (CYLINDRICAL_SURFACE радіусом 17,5) у STEP і за сіткою — де фасад і куди плече.
- *  Вертикаль — вісь Z моделі (так у моделях Hettich 9071205 і 9091746); вісь чашки має бути горизонтальна, інакше невідомо. */
+ *  Вертикаль — вісь Z моделі (так у моделях Hettich 9071205 і 9091746); вісь чашки має бути горизонтальна, інакше невідомо.
+ *  ⌀35 — «Cup diameter 35 mm» у паспортах усіх завіс HINGES (eShop Hettich, 24.12.2026); інша чашка → невідомо, а не вгадана поза.
+ *  Вісь циліндра в STEP — у системі деталі, а сітка OCCT — у системі збірки: для STEP-збірки зі зсунутими тілами стінки не знайдемо → невідомо. */
 export function cupOf(step: string, meshes: ArrayLike<number>[]): Cup | undefined {
   const E = new Map<string, string>(); for (const m of step.matchAll(/#(\d+)\s*=\s*([^;]*);/g)) E.set(m[1], m[2]);
   const num = (id: string, kind: string) => { const t = E.get(id) || ''; if (!t.startsWith(kind)) return; const v = (t.match(/\(\s*'[^']*'\s*,\s*\(([^)]*)\)/) || [])[1]?.split(',').map(Number); return v?.length === 3 && v.every(Number.isFinite) ? v as V3 : undefined };
