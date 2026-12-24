@@ -1,11 +1,12 @@
 # Стан на 24.12.2026
 
 ## Гілки
-main = 7711da0 — етап 2 моделей (пункти 1 і 3): артикули Hettich у HINGES рушія, паспорти за артикулом у `db.models`, «чи влізе» в рушії (`m.fit`) і `validate.py` (фасад у межах паспорта; KT ≤ SD; інша довжина — warn; приховані з EB — unknown), FitNote у панелі, паспорти у файлі для агентів; моделі товарів по потребі (`src/domain/model3d.ts`, `scripts/step-glb.ts`, `src/ui/ModelBlock.tsx`): паспорт Hettich з eShop за артикулом (de_EN, pl_PL; лише блок свого артикула), STEP з «Hettich CAD» → GLB у `katalog/modeli` (не в git, умови CADENAS: лише для проєктів, без бази), блок «3D-модель» у товарі; каталог і склад на `ListLayout`; навичка `ux`; марки й товщина довідника; довідник ВіЯру; kit на всіх екранах; «Гроші» лише в домені.
-Відкрита: `etap2-3d` — етап 2, пункт 2: GLB виробника на шафі замість примітивів (fe-3d на Opus).
+main = fbc51cc — етап 2 моделей завершено: модель завіси Hettich (GLB) на тильному боці дверей у 3D (`cupOf`/`hingePose`/`doorHinges` у `src/domain/model3d.ts`, Viewer3D), лише на зачинених дверях і з дев-сервером; хуки передачі (PreCompact → `.handoff/auto.md`, SessionStart → STAN); стиснення не блокує плагін session-handoff (`HANDOFF.md` + `env`). Раніше: артикули Hettich у HINGES, паспорти в `db.models`, «чи влізе» в рушії й `validate.py`, моделі товарів по потребі (STEP → GLB у `katalog/modeli`, не в git, умови CADENAS).
+Відкритих гілок немає.
 Довідник зібрано живцем 23.12.2026: 7182 товари, 5 без ціни, без марки ~1140 (дрібниця без марки в назві).
 
 ## Зроблено нещодавно
+- 24.12.2026 етап 2, п.2: чашка ⌀35 зі STEP визначає площину фасаду й вісь; напрям до центру дверей — система координат Hettich u = Z × n (звірено на 9071205/06/07 за кінцем плеча: +8,7 / −1,0 / −8,0 мм; центр мас перевертав вкладну). Не перевірено: 9071313, 9073663/64, 9099540/50; напівнакладна на шафі (демо — усі накладні). Чашка на дверях ~15 мм від кромки на око — звірити з рушієм/kit.ts.
 - `src/ui/kit`: токени (світла/темна тема, референс `docs/ref/crm-leads-list.png`), Button, LinkButton, FileButton, IconButton, TextField, NumberField, Select, Switch, Checkbox, Segmented, Tabs, TabLinks, Chip/ChipGroup, Menu, Slider, Card (selected), Disclosure, Tile, Stat, Badge, Note, Empty, Table+ActionBar, Sheet, toast, useForm, Hero/Body/Surface, ThemeSwitch. Вітрина `#kit`.
 - `src/ui/Page.tsx`: шапка з навігацією на всіх екранах, `STATUS_TONE` для етапів.
 - `bits.tsx` — обгортки над kit (Num/Sel/Txt/Chk/Modal/CopyBtn).
