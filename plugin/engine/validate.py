@@ -811,7 +811,21 @@ def validate(spec, r):
     extras_check(spec, r, E, W)
     iron_check(r, E)
     capacity_check(r, E)
-    used_hw = {"hinge", "hingeHalf", "slide", "push", "handle", "rail", "holder", "leg", "pin", "conf", "cap", "tie", "hingeInset", "hingeAlu", "glassFront", "glassShelf", "railPull", "pullShoes", "pullTrousers", "pullBasket", "lift", "mill"}
+    # ніжки: опора Hafele AXILO 78 (637.76.352) — лише п'ята зі штоком, без монтажної пластини 637.76.333 не ставиться (каталог Hafele, с. 11-45);
+    # п'ята Ø78 не має заходити в цоколь чи боковину
+    nl = [b for b in r.get("boxes", []) if b["name"] == "Ніжка"]
+    if nl:
+        def hq(pre): return sum(h["qty"] for h in r.get("hardware", []) if str(h["name"]).startswith(pre))
+        if hq("Ніжка") != len(nl):
+            E.append(f"Ніжок у кошторисі {hq('Ніжка')}, а на кресленні {len(nl)}.")
+        if hq("Монтажна пластина опори") != len(nl):
+            E.append(f"Монтажних пластин опор у кошторисі {hq('Монтажна пластина опори')}, а ніжок {len(nl)}: опора AXILO 78 без пластини не ставиться.")
+        solid = [b for b in r.get("boxes", []) if b["name"] == "Цоколь" or str(b["name"]).startswith("Боковина")]
+        def cross(a, b): return all(a[k] < b[k] + b[s_] - .01 and b[k] < a[k] + a[s_] - .01 for k, s_ in (("x", "w"), ("y", "h"), ("z", "d")))
+        bad = sorted({k["name"] for l in nl for k in solid if cross(l, k)})
+        if bad:
+            E.append("Ніжка заходить у " + ", ".join(bad).lower() + ": п'ята опори Ø78.")
+    used_hw = {"hinge", "hingeHalf", "slide", "push", "handle", "rail", "holder", "leg", "legPlate", "pin", "conf", "cap", "tie", "hingeInset", "hingeAlu", "glassFront", "glassShelf", "railPull", "pullShoes", "pullTrousers", "pullBasket", "lift", "mill"}
     dflt = [k for k in r.get("hardware_prices_default", []) if k in used_hw or k in ("iron", "pK") or k.startswith("sliding.")]
     if dflt:
         P.append("Ціни фурнітури взято з типових оцінок рушія (" + ", ".join(dflt) + "): задайте config.hwPrices з перевіреними цінами.")

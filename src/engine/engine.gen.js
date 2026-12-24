@@ -395,7 +395,7 @@ const DECORS=[
   {id:'olive',name:'Оливковий',c:'#7a7c58',grain:false},
   {id:'oak',name:'Дуб світлий',c:'#ccb08c',grain:true},
   {id:'walnut',name:'Горіх',c:'#8a6a4f',grain:true}];
-const HW={hinge:[60,150,320],slide:[180,330,600],push:[120,260,700],handle:[60,150,400],hingeHalf:[80,190,380],rail:[150,220,450],holder:[20,40,90],leg:[30,45,90],pin:[2,4,8],tie:[8,12,20],iron:[5800,7200,7200],hingeInset:[90,200,380],hingeAlu:[180,250,380],glassFront:[4500,6000,8500],glassShelf:[350,420,520],railPull:[250,420,900],pullShoes:[2600,3200,4200],pullTrousers:[950,950,1900],pullBasket:[2723,2723,3500],lift:[1187,1776,3500],mill:[60,80,100],conf:[1.3,1.3,1.3],cap:[.5,.5,.5],misc:[250,300,400]};
+const HW={hinge:[60,150,320],slide:[180,330,600],push:[120,260,700],handle:[60,150,400],hingeHalf:[80,190,380],rail:[150,220,450],holder:[20,40,90],leg:[30,45,90],legPlate:[45.18,45.18,45.18],pin:[2,4,8],tie:[8,12,20],iron:[5800,7200,7200],hingeInset:[90,200,380],hingeAlu:[180,250,380],glassFront:[4500,6000,8500],glassShelf:[350,420,520],railPull:[250,420,900],pullShoes:[2600,3200,4200],pullTrousers:[950,950,1900],pullBasket:[2723,2723,3500],lift:[1187,1776,3500],mill:[60,80,100],conf:[1.3,1.3,1.3],cap:[.5,.5,.5],misc:[250,300,400]};
 const TIERS={
   b:{name:'Бюджет',lvl:'0',pC:3000,pF:3000,sEdge:61.98,open:'handle',board:'Kronospan / Swiss Krono 18 мм',edge:'ПВХ 2 мм, звичайний клей',joint:'конфірмати з заглушками',slides:'кулькові телескопічні 45 мм (короб = внутр. ширина − 25 мм)',hinge:'GTV / Muller з доводчиком',back:'ДВП 3 мм на цвяхах'},
   m:{name:'Середній',lvl:'1',pC:3300,pF:3300,sEdge:69,open:'push',board:'Kronospan / Swiss Krono 18 мм',edge:'ПВХ 2 мм на ПУР-клеї',joint:'конфірмати із заглушками в тон (рафікси на видимих полицях — опція, присадку під них цей розрахунок не генерує)',slides:'кулькові повного висуву 45 мм з доводчиком (короб = внутр. ширина − 25 мм)',hinge:'Hettich / GTV без пружини + push-to-open',back:'HDF 3 мм у паз'},
@@ -497,7 +497,7 @@ function build(c){
     if(c.topF>0)warn.push(`Фальшпанель зверху (${c.topF} мм) не враховано: над корпусом ходять ролики ${KTS.name}.`);
   }
   const boxes=[], parts=[], anims=[];
-  const hw={hingeFull:0,hingeHalf:0,hingeInset:0,hingeAlu:0,glassShelf:0,railPull:0,pullShoes:0,pullTrousers:0,pullBasket:0,lift:0,mill:0,push:0,handle:0,slide:0,rail:0,railMM:0,railCuts:[],holder:0,leg:0,pin:0,conf:0,tie:0,iron:0};
+  const hw={hingeFull:0,hingeHalf:0,hingeInset:0,hingeAlu:0,glassShelf:0,railPull:0,pullShoes:0,pullTrousers:0,pullBasket:0,lift:0,mill:0,push:0,handle:0,slide:0,rail:0,railMM:0,railCuts:[],holder:0,leg:0,legPlate:0,pin:0,conf:0,tie:0,iron:0};
   const sec=Array.from({length:n},()=>({shelves:[],rails:[],dz:null,drw:[],bw:0}));
   const lab=[], SM=c.sidesF?'F':'C';
   const label=(code,name,L,Wd,mat,e,where,extra={})=>lab.push(Object.assign({code,name,L,W:Wd,mat,e,where},extra));
@@ -566,13 +566,14 @@ function build(c){
   const PZ=KTS?-(RB+52)-T:-58; // під дном спереду 50 мм займає нижня напрямна
   for(const z of plinth)box('Цоколь',z.x,0,PZ,z.L,PL,T,'C',0,z.code);
   // ніжки: по 2 під кожною стінкою; якщо стик цоколя на перегородці — спереду дві ніжки замість однієї, по одній на кожен кінець
-  let legN=0, legFront=0;
+  let legN=0, legFront=0; const LG=78;
   for(const q of mods)for(let k=0;k<=q.n;k++){
     const oL=SF&&q.j===0, oR=SF&&q.j===M-1, cx=q.X+T/2+k*(S+T);
     const x=k===0?q.X+(oL?T+20:30):k===q.n?q.X+q.W-(oR?T+60:70):sx(q.a+k)-T/2-20;
     const fr=k>0&&k<q.n&&pj.some(v=>Math.abs(v-cx)<1)?[cx-70,cx+30]:[x];
-    for(const f of fr){box('Ніжка',f,0,PZ-32,40,PL,40,'M',0,mc('НЖ',q));legN++;legFront++}
-    box('Ніжка',x,0,-D+50,40,PL,40,'M',0,mc('НЖ',q));legN++;
+    // опора Ø78 (п'ята AXILO 78 за кресленням Hafele, с. 11-45): осі там, де були, передня — впритул за цоколем
+    for(const f of fr){box('Ніжка',f-19,0,PZ-LG,LG,PL,LG,'M',0,mc('НЖ',q));legN++;legFront++}
+    box('Ніжка',x-19,0,-D+31,LG,PL,LG,'M',0,mc('НЖ',q));legN++;
   }
   // верхня фальшпанель: стик по зазору між фасадами (він завжди в межах товщини перегородки), за стиком — планка
   let fan=[], fplank=null;
@@ -591,7 +592,7 @@ function build(c){
   }
   if(M>1)warn.push(`Шафу ${Math.round(W)} мм поділено на ${M} корпуси по ${sp.cnt.join(' + ')} секц.${c.modules!=null?' (задано в config.modules)':`: дах і дно одним шматком не влазять у лист (${USE} мм)`}; на стику дві стінки по 18 мм і стяжки.`);
   if(pj.length||fan.length>1)warn.push(`Видимі стики: ${[pj.length?`цоколь — ${pj.length}`:'',fan.length>1?`фальшпанель — ${fan.length-1}`:''].filter(Boolean).join(', ')}. Покажіть їх замовнику до порізки.`);
-  hw.leg+=legN;
+  hw.leg+=legN; hw.legPlate+=legN; // опора AXILO 78 (637.76.352) — лише п'ята зі штоком, ставиться в монтажну пластину 637.76.333: каталог Hafele, с. 11-45
   const antY=Hi>1700?Hi-450-T:Hi;
   let fixedSh=0, adjSh=0;const glassShelves=[], glassDoors=[], fillers=[];
   const SN={А:'Антресоль',В:'Полиця під взуття',Ш:'Полиця над шухлядами',Н:'Полиця над вішанням',К:'Полиця над висувним блоком',П:'Знімна полиця',Г:'Полиця під прасувальну дошку',Д:'Полиця над прасувальною дошкою',Ж:'Полиця нерухома'};
@@ -1068,6 +1069,7 @@ function estimate(c,m){
     ['Заглушка конфірмата',Math.ceil(hw.conf*.6),pr('cap')],
     ['Полицетримач',Math.ceil(hw.pin*1.1),pr('pin')],
     ['Ніжка регульована',hw.leg,pr('leg')],
+    ['Монтажна пластина опори (Hafele 637.76.333)',hw.legPlate,pr('legPlate')],
     ...(hw.iron?[['Прасувальна дошка висувна Häfele Ironfix 568.60.780 (монтажна ширина 520 мм)',hw.iron,pr('iron')]]:[]),
     ...(hw.tie?[['Стяжка міжсекційна Ø5 під пакет 36 мм (Hettich VHS 79660 або аналог)',hw.tie,pr('tie')]]:[])].filter(r=>r[1]>0);
   const hwSum=hwRows.reduce((a,r)=>a+r[1]*r[2],0);
@@ -1155,9 +1157,9 @@ function plan(m,c){
     const nails=Math.ceil((2*(q.W+m.H)+(q.n-1)*m.Hi+L.filter(l=>l.fixed&&l.sec>=q.a&&l.sec<=q.b).length*m.S)/110), zs=L.filter(l=>l.code.startsWith('ЗС')&&l.mod===q.j);
     S.push({t:X+'Задня стінка',parts:zs.map(l=>l.code),items:[['Цвях для ДВП 1,6×25',nails,'con']],act:[...(kt?[`Удвох переверніть корпус лицем донизу${bigC?`. Під меншу боковину підкладіть бруски ${mm(kt.side_big-kt.side)} мм`:''}.`]:[]),`Покладіть ${zs.map(l=>`${l.code} ${mm(l.L)}×${mm(l.W)} мм`).join(', ')} на корпус гладким боком усередину${zs.length>1?'; стик частин — посередині перегородки':''}.`,'Прибийте спершу 4 кути, потім по периметру кожні 100–110 мм, далі по перегородках і нерухомих полицях (наметьте їх лінією олівцем).'],chk:'Діагоналі не змінилися після прибивання.'});
     if(dStand>=nH-15)S.push({t:X+'Увага: корпус не підніметься',parts:[],items:[],act:[`Діагональ корпусу ${Math.round(dStand)} мм більша за висоту ${nH} мм. Збирайте корпус стоячи на місці або зменште висоту щонайменше на ${Math.ceil(dStand-nH+20)} мм.`],chk:''});
-    const legItems=[['Ніжка регульована',legs,'hw'],['Шуруп 4×16',legs*4,'con']];
-    const extra=legs>2*(q.n+1)?' Під стиком цоколя спереду — дві ніжки, по одній з кожного боку стику, за 50 мм від нього.':'';
-    if(legsFirst)S.push({t:X+'Ніжки',parts:[nz],items:legItems,act:[`Прикрутіть ${legs} ніжок до ${dn}: по 2 під кожною стінкою і перегородкою, за 50 мм від переднього й заднього краю.${extra}`],chk:'Усі ніжки викручені на однакову висоту.'});
+    const legItems=[['Ніжка регульована',legs,'hw'],['Монтажна пластина опори (Hafele 637.76.333)',legs,'hw'],['Шуруп 4×16',legs*4,'con']];
+    const extra=legs>2*(q.n+1)?' Під стиком цоколя спереду — дві ніжки, по одній з кожного боку стику, осі за 50 мм від нього.':'';
+    if(legsFirst)S.push({t:X+'Ніжки',parts:[nz],items:legItems,act:[`Прикрутіть ${legs} монтажних пластин і вставте в них опори: по 2 під кожною стінкою і перегородкою; передні — п'ятою Ø78 впритул за цоколем, задні — за 31 мм від заднього краю.${extra}`],chk:'Усі ніжки викручені на однакову висоту.'});
     S.push({t:X+'Підніміть корпус',parts:[],items:[],act:['Удвох підніміть верхній край і поставте корпус на низ. Тримайте за стінки, не за полиці.',legsFirst?`Діагональ з ніжками ${Math.round(dLegs)} мм менша за висоту ${nH} мм: корпус пройде.`:`З ніжками діагональ ${Math.round(dLegs)} мм більша за висоту ${nH} мм, тож ніжки ставте після підйому.`],chk:'Корпус ніде не зачепив стелю й стіни.'});
     if(!legsFirst)S.push({t:X+'Ніжки після підйому',parts:[nz],items:legItems,act:[`Нахиліть корпус на один бік і прикрутіть ніжки під протилежною стороною, потім навпаки: разом ${legs} шт.${extra}`],chk:'Корпус стоїть на всіх ніжках.'});
   }

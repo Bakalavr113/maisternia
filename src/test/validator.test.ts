@@ -22,3 +22,10 @@ describe.skipIf(!py)('незалежна перевірка', () => {
   it(`${N} випадкових шаф: що пропускає програма, пропускає й validate.py`, () => { const bad: string[] = []; let n = 0; for (let k = 0; n < N && k < N * 6; k++) { const i = rand(); if (calc(i, SEED).errors.length) continue; n++; const v = check(i); if (v.errors.length) bad.push(`${JSON.stringify(i.config).slice(0, 220)}\n  → ${v.errors.join(' | ')}`) } expect(bad).toEqual([]); expect(n).toBe(N) }, 300000);
   for (const [name, p] of OPTS) it(`опція: ${name}`, () => { const i = newItem('shafa', 1, p); expect(calc(i, SEED).errors).toEqual([]); expect(check(i).errors).toEqual([]) }, 60000);
 });
+describe.skipIf(!py)('ніжки в незалежній перевірці', () => {
+  it('без монтажної пластини опори — помилка; ніжка в цоколі — помилка', () => {
+    expect(checkFit({}).errors.filter((e: string) => /Ніжк|пластин/.test(e))).toEqual([]);
+    expect(checkFit({}, r => { r.hardware = r.hardware.filter((h: any) => !/^Монтажна пластина опори/.test(h.name)) }).errors.join()).toMatch(/Монтажних пластин опор у кошторисі 0/);
+    expect(checkFit({}, r => { const l = r.boxes.find((b: any) => b.name === 'Ніжка' && b.z > -200); l.z += 30 }).errors.join()).toMatch(/Ніжка заходить у цоколь/);
+  }, 60000);
+});
