@@ -33,8 +33,8 @@ const F: [keyof Pasport, RegExp][] = [
   ['angle', /Opening angle (\d+(?:[.,]\d+)?) ?°/],
   ['base', /\bBase (\d+(?:[.,]\d+)?) mm/],
   ['length', /Długość nominalna (\d+(?:[.,]\d+)?) mm/],
-  ['kt', /KT (\d+(?:[.,]\d+)?) mm/],
-  ['b1', /b1 (\d+(?:[.,]\d+)?) mm/],
+  ['kt', /\bKT (\d+(?:[.,]\d+)?) mm/],
+  ['b1', /\bb1 (\d+(?:[.,]\d+)?) mm/],
   ['eb', /\bEB (\d+(?:[.,]\d+)?)\b/],
   ['load', /Obciążenie (?:kg )?(\d+(?:[.,]\d+)?) kg/],
 ];
@@ -43,6 +43,8 @@ export function parsePasport(text: string, article: string): Pasport | null {
   // Над даними товару — таблиця всіх варіантів серії (довжини 250…550, інші кути): її не читаємо. Беремо технічні дані після артикула.
   const a = text.search(new RegExp(`(Order no\\.|Art\\. ?nr)\\s*${article}\\b`)); if (a < 0) return null;
   const t0 = text.slice(a).search(/Technical details|Szczegóły techniczne/); if (t0 < 0) return null; text = text.slice(a + t0);
+  // кінець блоку — наступний товар (схожі, аксесуари): інакше їхні числа підуть у паспорт
+  const end = text.slice(1).search(/Order no\.\s*\d{7}|Art\. ?nr\s*\d{7}/); if (end >= 0) text = text.slice(0, end + 1);
   const p: Pasport = {};
   for (const [k, r] of F) { const m = text.match(r); const v = m?.[1]; if (v != null) (p as Record<string, number>)[k] = num(v) }
   if (!Object.keys(p).length) return null;

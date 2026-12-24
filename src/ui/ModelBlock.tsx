@@ -4,7 +4,7 @@ import * as THREE from 'three'; import { GLTFLoader } from 'three/examples/jsm/l
 import { articleOf, hettichUrls, MODEL_STATE, modelState, needPasport, withMiss, withModel, withPasport, type Pasport } from '../domain/model3d';
 import { usedIds } from '../domain/catalogEdit';
 import type { CatalogItem, Item } from '../domain/types';
-import { fetchPasport, modelUrl, server, uploadStep, useServer } from '../server';
+import { fetchPasport, modelUrl, notFound, server, uploadStep, useServer } from '../server';
 import { setDb, useDb } from '../store';
 import { Badge, Button, FileButton, LinkButton, Note, toast } from './kit';
 
@@ -34,18 +34,18 @@ export function usePasports(it: Item) {
     if (!(await server())) return;
     for (const { id, a } of needPasport(usedIds(it), db.catalog, today())) { if (stop) return;
       try { const r = await fetchPasport(a); put(id, x => withPasport(x, r.pasport, r.url, today())) }
-      catch { put(id, x => withMiss(x, today())) } }
+      catch (e) { if (notFound(e)) put(id, x => withMiss(x, today())); else return } }
   })(); return () => { stop = true } }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 export function ModelBlock({ c }: { c: CatalogItem }) {
   const a = articleOf(c), srv = useServer(), [busy, sb] = useState(''), m = c.model, st = modelState(c);
   if (!a) return null;
-  const pas = async () => { sb('pas'); try { const r = await fetchPasport(a); put(c.id, x => withPasport(x, r.pasport, r.url, today())); toast('Розміри з Hettich записано', 'ok') } catch (e) { put(c.id, x => withMiss(x, today())); toast((e as Error).message, 'bad') } sb('') };
+  const pas = async () => { sb('pas'); try { const r = await fetchPasport(a); put(c.id, x => withPasport(x, r.pasport, r.url, today())); toast('Розміри з Hettich записано', 'ok') } catch (e) { if (notFound(e)) put(c.id, x => withMiss(x, today())); toast((e as Error).message, 'bad') } sb('') };
   const step = async (f: File) => { sb('step'); try { const r = await uploadStep(a, f); put(c.id, x => withModel(x, r, today())); toast(`Модель додано: ${r.size.map(n).join(' × ')} мм`, 'ok') } catch (e) { toast((e as Error).message, 'bad') } sb('') };
   const rows = m?.pasport ? ROWS.map(([k, l, f]) => [k, l, f(m.pasport!)] as const).filter(r => r[2]) : [];
   return <section className="k-model" aria-labelledby={'mdl-' + c.id}>
-    <h3 id={'mdl-' + c.id}>3D-модель <Badge tone={st === 'pryblyzno' ? 'warn' : 'ok'}>{MODEL_STATE[st]}</Badge></h3>
+    <h3 id={'mdl-' + c.id}>3D-модель <Badge tone={st === 'pryblyzno' ? 'warn' : 'info'}>{MODEL_STATE[st]}</Badge></h3>
     {rows.length > 0 && <dl className="k-model-dl">{rows.map(([k, l, v]) => <div key={k}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>}
     {m?.pasport && <p className="k-mut k-small">Паспорт Hettich {a}, <a href={m.url} target="_blank" rel="noreferrer">сторінка eShop</a>, {day(m.at)}.</p>}
     {!m?.pasport && <p className="k-mut k-small">{m?.miss ? `На сторінках Hettich розмірів ${a} не знайшли (${day(m.miss)}). ` : ''}Без паспорта модель приблизна, а «чи влізе» — невідомо.</p>}
@@ -59,15 +59,15 @@ export function ModelBlock({ c }: { c: CatalogItem }) {
   </section>;
 }
 
-/** Перегляд моделі виробника: обертання мишею, без розмітки шафи. */
+/** Перегляд моделі виробника: обертання мишею, без розмітки шафи. Контекст WebGL звільняємо одразу: їх у браузері мало, а головна 3D-сцена теж потребує свого. */
 function ModelView({ file, srv }: { file: string; srv: boolean }) {
   const box = useRef<HTMLDivElement>(null), [err, se] = useState('');
-  useEffect(() => { const el = box.current; if (!el || !srv) return;
-    const w = el.clientWidth || 320, h = 240, ren = new THREE.WebGLRenderer({ antialias: true, alpha: true }); ren.setPixelRatio(Math.min(2, devicePixelRatio)); ren.setSize(w, h); el.appendChild(ren.domElement);
-    const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, w / h, 1, 5000), ctl = new OrbitControls(cam, ren.domElement);
-    const sun = new THREE.DirectionalLight('#ffffff', 1.6); sun.position.set(1, 2, 3); sc.add(new THREE.HemisphereLight('#ffffff', '#666666', 2.2), sun);
-    let raf = 0; const draw = () => { ren.render(sc, cam) }; ctl.addEventListener('change', draw);
-    new GLTFLoader().load(modelUrl(file), g => { const b = new THREE.Box3().setFromObject(g.scene), c = b.getCenter(new THREE.Vector3()), r = b.getSize(new THREE.Vector3()).length(); g.scene.position.sub(c); sc.add(g.scene); cam.position.set(r * .9, r * .6, r * 1.1); ctl.target.set(0, 0, 0); ctl.update(); raf = requestAnimationFrame(draw) }, undefined, () => se('Файл моделі не знайдено в katalog/modeli. Додайте STEP ще раз.'));
-    return () => { cancelAnimationFrame(raf); ctl.dispose(); ren.dispose(); el.innerHTML = '' } }, [file, srv]);
+  useEffect(() => { const el = box.current; if (!el || !srv) return; let dead = false;
+    const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true }); ren.setPixelRatio(Math.min(2, devicePixelRatio)); el.appendChild(ren.domElement);
+    const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 1, 5000), ctl = new OrbitControls(cam, ren.domElement), sun = new THREE.DirectionalLight('#ffffff', 1.6); sun.position.set(1, 2, 3); sc.add(new THREE.HemisphereLight('#ffffff', '#666666', 2.2), sun);
+    const draw = () => { if (!dead) ren.render(sc, cam) }, fit = () => { const w = el.clientWidth || 320, h = el.clientHeight || 240; ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); draw() };
+    const ro = new ResizeObserver(fit); ro.observe(el); fit(); ctl.addEventListener('change', draw);
+    new GLTFLoader().load(modelUrl(file), g => { if (dead) return; const b = new THREE.Box3().setFromObject(g.scene), c = b.getCenter(new THREE.Vector3()), r = b.getSize(new THREE.Vector3()).length(); g.scene.position.sub(c); sc.add(g.scene); cam.position.set(r * .9, r * .6, r * 1.1); ctl.target.set(0, 0, 0); ctl.update(); draw() }, undefined, () => { if (!dead) se('Файл моделі не знайдено в katalog/modeli. Додайте STEP ще раз.') });
+    return () => { dead = true; ro.disconnect(); ctl.dispose(); sc.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); for (const x of ([] as THREE.Material[]).concat(m.material)) x.dispose() } }); ren.dispose(); ren.forceContextLoss(); el.innerHTML = '' } }, [file, srv]);
   return err ? <Note tone="warn">{err}</Note> : <div className="k-model-view" ref={box} role="img" aria-label="Модель виробника, обертається мишею" />;
 }

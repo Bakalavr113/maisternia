@@ -32,7 +32,9 @@ test('модель товару: паспорт Hettich, потім STEP вир�
   await expect(m).toContainText('Модель виробника'); await expect(m).toContainText('10 × 20 × 30 мм');
   await expect(m).toContainText('⌀35 мм, глибина 12,8'); await expect(m).not.toContainText('Без паспорта'); // паспорт не затерся файлом
   await expect(m.locator('.k-model-view canvas')).toBeVisible();
-  expect(calls.filter(c => /pasport|model/.test(c))).toEqual(['GET /pasport?a=9091746', 'POST /model?a=9091746', 'GET /modeli/9091746.glb']);
+  await d.getByRole('button', { name: 'Зберегти' }).click(); await page.getByRole('button', { name: /Sensys 8639і/ }).click(); // «Зберегти» не стирає модель
+  await expect(m).toContainText('Модель виробника'); await expect(m).toContainText('⌀35 мм, глибина 12,8');
+  expect(calls.filter(c => /pasport|model\?/.test(c))).toEqual(['GET /pasport?a=9091746', 'POST /model?a=9091746']);
   expect(err).toEqual([]);
 });
 

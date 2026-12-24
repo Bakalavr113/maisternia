@@ -32,7 +32,7 @@ export function glbOf(meshes: Mesh[]): Glb {
 let occt: Promise<any> | null = null;
 /** Розбирає STEP. Помилка — коли файл не STEP або в ньому немає тіл. */
 export async function stepToGlb(bytes: Uint8Array): Promise<Glb> {
-  occt ||= createRequire(import.meta.url)('occt-import-js')();
+  occt ||= createRequire(import.meta.url)('occt-import-js')().catch((e: unknown) => { occt = null; throw e }); // невдалий запуск не кешуємо
   const r = (await occt).ReadStepFile(bytes, null);
   if (!r?.success || !r.meshes?.length) throw new Error('У файлі немає 3D-тіл STEP');
   return glbOf(r.meshes.map((m: any) => ({ pos: new Float32Array(m.attributes.position.array), nrm: m.attributes.normal ? new Float32Array(m.attributes.normal.array) : undefined, idx: new Uint32Array(m.index.array), color: m.color })));

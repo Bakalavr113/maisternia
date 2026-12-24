@@ -4,10 +4,10 @@ import { Readable } from 'node:stream';
 import { handleModel } from '../../scripts/kataloh-dev';
 
 const req = (url: string, method = 'GET', body = '') => Object.assign(Readable.from(body ? [Buffer.from(body)] : []), { url, method, headers: {} }) as any;
-async function call(url: string, opt: { method?: string; body?: string; dir?: string; pages?: Record<string, string> } = {}) {
+async function call(url: string, opt: { method?: string; body?: string; dir?: string; pages?: Record<string, string>; down?: boolean } = {}) {
   const out: { n: number; b: any } = { n: 0, b: null }, res = { statusCode: 0, setHeader() {}, end(b: any) { out.n = res.statusCode; out.b = b } } as any;
   const send = (n: number, b: object) => { out.n = n; out.b = b };
-  const p = url.split('?')[0], get = async (u: string) => opt.pages?.[u] ?? '';
+  const p = url.split('?')[0], get = async (u: string) => { if (opt.down) throw new Error('timeout'); return opt.pages?.[u] ?? '' };
   await handleModel(req(url, opt.method, opt.body), res, opt.dir || tmpdir(), p, send, get); return out;
 }
 
@@ -18,6 +18,9 @@ describe('маршрути моделей дев-сервера', () => {
   });
   it('паспорта немає — 404 з поясненням', async () => {
     expect((await call('/pasport?a=1234567')).n).toBe(404);
+  });
+  it('Hettich не відповів — 502, а не «немає»: інакше програма не питатиме 30 днів', async () => {
+    expect((await call('/pasport?a=9091746', { down: true })).n).toBe(502);
   });
   it('артикул лише з 7 цифр: шлях за межі katalog/modeli не пройде', async () => {
     expect((await call('/model?a=../../x', { method: 'POST', body: 'x' })).n).toBe(400);

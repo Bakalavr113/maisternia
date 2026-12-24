@@ -35,6 +35,13 @@ describe('паспорт з eShop', () => {
     expect(parsePasport('Order no. 9091746 Colour black', '9091746')).toBeNull();
     expect(parsePasport('Overview table Cup diameter 35 mm Order no. 9091746', '9091746')).toBeNull();
   });
+  it('схожі товари нижче на сторінці не потрапляють у паспорт', () => {
+    const t = 'Order no. 9091746 Technical details Cup diameter 35 mm Opening angle 95 ° Similar products Order no. 9071205 Technical details Cup depth 13.5 mm Min. door thickness 10 mm Max. door thickness 24 mm KT 450 mm';
+    expect(parsePasport(t, '9091746')).toEqual({ cup: 35, angle: 95 });
+  });
+  it('KT, b1, EB — лише окремими словами', () => {
+    expect(parsePasport('Art. nr 9267405 Szczegóły techniczne XKT 450 mm ab1 10 mm WEB 5 KT 413 mm', '9267405')).toEqual({ kt: 413 });
+  });
   it('текст сторінки без скриптів і стилів', () => {
     expect(pageText('<style>a{}</style><p>Cup&nbsp;diameter <b>35</b> mm</p><script>x=1</script>')).toBe('Cup diameter 35 mm');
   });
