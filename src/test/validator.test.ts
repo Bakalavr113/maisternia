@@ -36,5 +36,6 @@ describe.skipIf(!py)('торцеві опори REKORD у незалежній �
     expect(check(it0(), r => { r.hardware = r.hardware.filter((h: any) => !/^Опора торцева REKORD/.test(h.name)) }).errors.join()).toMatch(/Торцевих опор REKORD у кошторисі 0/);
     expect(check(it0(), r => { for (const p of r.drill) p.edge_holes = (p.edge_holes || []).filter((h: any) => h[2] !== 'rek12') }).errors.join()).toMatch(/2 отвори Ø12 під REKORD/);
     expect(check(it0(), r => { for (const p of r.drill) for (const h of p.holes) if (h[0] === 'rekKey') h[1] = 70 }).errors.join()).toMatch(/отвір під ключ REKORD .* не над дном/);
+    expect(check(it0(), r => { r.hardware = r.hardware.filter((h: any) => !/^Кліпса цоколя PC20/.test(h.name)) }).errors.join()).toMatch(/Кліпса цоколя PC20: у кошторисі 0/);
   }, 60000);
 });

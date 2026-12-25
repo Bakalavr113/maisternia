@@ -831,6 +831,11 @@ def validate(spec, r):
         rq = sum(h["qty"] for h in r.get("hardware", []) if str(h["name"]).startswith("Опора торцева REKORD"))
         if rq != 2 * len(floor):
             E.append(f"Торцевих опор REKORD у кошторисі {rq}, а боковин до підлоги {len(floor)}: треба по 2 на кожну.")
+        if any(b["name"] == "Цоколь" for b in r["boxes"]):
+            for pre in ("Кліпса цоколя PC20", "Гвинт-тримач кліпси PC20"):
+                n = sum(h["qty"] for h in r.get("hardware", []) if str(h["name"]).startswith(pre))
+                if n != len(floor):
+                    E.append(f"{pre}: у кошторисі {n}, а кінців цоколя біля боковин до підлоги {len(floor)} — кожен кінець тримає своя кліпса.")
         for b in floor:
             dp = next((p for p in r.get("drill", []) if p.get("code") == b.get("code")), None)
             keys = [h for h in (dp or {}).get("holes", []) if h[0] == "rekKey"]
@@ -844,7 +849,7 @@ def validate(spec, r):
             if str(p["name"]).startswith("Боковина") and any(str(b["name"]).startswith("Боковина") and b.get("code") == p.get("code") and b["y"] < g["PL"] for b in r["boxes"]):
                 if sum(1 for h in p.get("edge_holes", []) if len(h) > 2 and h[2] == "rek12") != 2:
                     E.append(f"{p['name']}: у нижньому торці має бути 2 отвори Ø12 під REKORD.")
-    used_hw = {"hinge", "hingeHalf", "slide", "push", "handle", "rail", "holder", "leg", "legPlate", "rekord", "pin", "conf", "cap", "tie", "hingeInset", "hingeAlu", "glassFront", "glassShelf", "railPull", "pullShoes", "pullTrousers", "pullBasket", "lift", "mill"}
+    used_hw = {"hinge", "hingeHalf", "slide", "push", "handle", "rail", "holder", "leg", "legPlate", "rekord", "pc20", "pc20s", "pin", "conf", "cap", "tie", "hingeInset", "hingeAlu", "glassFront", "glassShelf", "railPull", "pullShoes", "pullTrousers", "pullBasket", "lift", "mill"}
     dflt = [k for k in r.get("hardware_prices_default", []) if k in used_hw or k in ("iron", "pK") or k.startswith("sliding.")]
     if dflt:
         P.append("Ціни фурнітури взято з типових оцінок рушія (" + ", ".join(dflt) + "): задайте config.hwPrices з перевіреними цінами.")

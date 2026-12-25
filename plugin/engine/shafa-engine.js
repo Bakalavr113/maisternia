@@ -10,7 +10,7 @@ const DECORS=[
   {id:'olive',name:'Оливковий',c:'#7a7c58',grain:false},
   {id:'oak',name:'Дуб світлий',c:'#ccb08c',grain:true},
   {id:'walnut',name:'Горіх',c:'#8a6a4f',grain:true}];
-const HW={hinge:[60,150,320],slide:[180,330,600],push:[120,260,700],handle:[60,150,400],hingeHalf:[80,190,380],rail:[150,220,450],holder:[20,40,90],leg:[30,45,90],legPlate:[45.18,45.18,45.18],rekord:[126.24,126.24,126.24],pin:[2,4,8],tie:[8,12,20],iron:[5800,7200,7200],hingeInset:[90,200,380],hingeAlu:[180,250,380],glassFront:[4500,6000,8500],glassShelf:[350,420,520],railPull:[250,420,900],pullShoes:[2600,3200,4200],pullTrousers:[950,950,1900],pullBasket:[2723,2723,3500],lift:[1187,1776,3500],mill:[60,80,100],conf:[1.3,1.3,1.3],cap:[.5,.5,.5],misc:[250,300,400]};
+const HW={hinge:[60,150,320],slide:[180,330,600],push:[120,260,700],handle:[60,150,400],hingeHalf:[80,190,380],rail:[150,220,450],holder:[20,40,90],leg:[30,45,90],legPlate:[45.18,45.18,45.18],rekord:[126.24,126.24,126.24],pc20:[32.58,32.58,32.58],pc20s:[18.9,18.9,18.9], /* кліпса цоколя PC20 і гвинт-тримач, Italiana Ferramenta: ВіЯр 32,58 і 18,90 ₴/шт (сторінки товарів, 25.12.2026) */pin:[2,4,8],tie:[8,12,20],iron:[5800,7200,7200],hingeInset:[90,200,380],hingeAlu:[180,250,380],glassFront:[4500,6000,8500],glassShelf:[350,420,520],railPull:[250,420,900],pullShoes:[2600,3200,4200],pullTrousers:[950,950,1900],pullBasket:[2723,2723,3500],lift:[1187,1776,3500],mill:[60,80,100],conf:[1.3,1.3,1.3],cap:[.5,.5,.5],misc:[250,300,400]};
 const TIERS={
   b:{name:'Бюджет',lvl:'0',pC:3000,pF:3000,sEdge:61.98,open:'handle',board:'Kronospan / Swiss Krono 18 мм',edge:'ПВХ 2 мм, звичайний клей',joint:'конфірмати з заглушками',slides:'кулькові телескопічні 45 мм (короб = внутр. ширина − 25 мм)',hinge:'GTV / Muller з доводчиком',back:'ДВП 3 мм на цвяхах'},
   m:{name:'Середній',lvl:'1',pC:3300,pF:3300,sEdge:69,open:'push',board:'Kronospan / Swiss Krono 18 мм',edge:'ПВХ 2 мм на ПУР-клеї',joint:'конфірмати із заглушками в тон (рафікси на видимих полицях — опція, присадку під них цей розрахунок не генерує)',slides:'кулькові повного висуву 45 мм з доводчиком (короб = внутр. ширина − 25 мм)',hinge:'Hettich / GTV без пружини + push-to-open',back:'HDF 3 мм у паз'},
@@ -115,7 +115,7 @@ function build(c){
     if(c.topF>0)warn.push(`Фальшпанель зверху (${c.topF} мм) не враховано: над корпусом ходять ролики ${KTS.name}.`);
   }
   const boxes=[], parts=[], anims=[];
-  const hw={hingeFull:0,hingeHalf:0,hingeInset:0,hingeAlu:0,glassShelf:0,railPull:0,pullShoes:0,pullTrousers:0,pullBasket:0,lift:0,mill:0,push:0,handle:0,slide:0,rail:0,railMM:0,railCuts:[],holder:0,leg:0,legPlate:0,rekord:0,pin:0,conf:0,tie:0,iron:0};
+  const hw={hingeFull:0,hingeHalf:0,hingeInset:0,hingeAlu:0,glassShelf:0,railPull:0,pullShoes:0,pullTrousers:0,pullBasket:0,lift:0,mill:0,push:0,handle:0,slide:0,rail:0,railMM:0,railCuts:[],holder:0,leg:0,legPlate:0,rekord:0,pc20:0,pin:0,conf:0,tie:0,iron:0};
   const sec=Array.from({length:n},()=>({shelves:[],rails:[],dz:null,drw:[],bw:0}));
   const lab=[], SM=c.sidesF?'F':'C';
   const label=(code,name,L,Wd,mat,e,where,extra={})=>lab.push(Object.assign({code,name,L,W:Wd,mat,e,where},extra));
@@ -211,7 +211,8 @@ function build(c){
   }
   if(M>1)warn.push(`Шафу ${Math.round(W)} мм поділено на ${M} корпуси по ${sp.cnt.join(' + ')} секц.${c.modules!=null?' (задано в config.modules)':`: дах і дно одним шматком не влазять у лист (${USE} мм)`}; на стику дві стінки по 18 мм і стяжки.`);
   if(pj.length||fan.length>1)warn.push(`Видимі стики: ${[pj.length?`цоколь — ${pj.length}`:'',fan.length>1?`фальшпанель — ${fan.length-1}`:''].filter(Boolean).join(', ')}. Покажіть їх замовнику до порізки.`);
-  if(REK&&plinth.length)warn.push(legN?'Цоколь на торцевих опорах REKORD: кліпси тримають його лише на внутрішніх опорах AXILO, а кінці біля боковин кріпити нічим — кліпса Italiana Ferramenta під REKORD у каталозі ВіЯру не знайдена. Узгодьте кріплення кінців цоколя (наприклад, кутиками до боковин) до замовлення.':'Цоколь на торцевих опорах REKORD: опор AXILO немає, тож цоколь не тримає жодна кліпса — кліпса Italiana Ferramenta під REKORD у каталозі ВіЯру не знайдена. Узгодьте кріплення цоколя до боковин до замовлення.');
+  if(REK&&plinth.length){hw.pc20+=sideDefs.filter(d=>d.y<PL).length; // кінець цоколя біля кожної боковини до підлоги — кліпса PC20 на гвинті-тримачі в боковині
+    warn.push('Цоколь на торцевих опорах REKORD: кінці біля боковин тримають кліпси PC20 на гвинтах-тримачах (Italiana Ferramenta). Креслення PC20 не знайдено — місце гвинта-тримача на внутрішньому боці боковини розмітьте на місці за кліпсою, у присадці його немає.')}
   if(REK)for(const d of sideDefs)if(d.y<PL&&d.y+RK.key-4<=IZ)errs.push(`${d.nm}: отвір під ключ REKORD на ${d.y+RK.key} мм від підлоги закритий дном (верх дна ${IZ} мм) — опору не відрегулювати.`);
   hw.leg+=legN; hw.legPlate+=legN; // опора AXILO 78 (637.76.352) — лише п'ята зі штоком, ставиться в монтажну пластину 637.76.333: каталог Hafele, с. 11-45
   const antY=Hi>1700?Hi-450-T:Hi;
@@ -695,6 +696,8 @@ function estimate(c,m){
     ['Ніжка регульована',hw.leg,pr('leg')],
     ['Монтажна пластина опори (Hafele 637.76.333)',hw.legPlate,pr('legPlate')],
     ['Опора торцева REKORD Tech H100 (Italiana Ferramenta)',hw.rekord,pr('rekord')],
+    ['Кліпса цоколя PC20 (Italiana Ferramenta)',hw.pc20,pr('pc20')],
+    ['Гвинт-тримач кліпси PC20 (Italiana Ferramenta)',hw.pc20,pr('pc20s')],
     ...(hw.iron?[['Прасувальна дошка висувна Häfele Ironfix 568.60.780 (монтажна ширина 520 мм)',hw.iron,pr('iron')]]:[]),
     ...(hw.tie?[['Стяжка міжсекційна Ø5 під пакет 36 мм (Hettich VHS 79660 або аналог)',hw.tie,pr('tie')]]:[])].filter(r=>r[1]>0);
   const hwSum=hwRows.reduce((a,r)=>a+r[1]*r[2],0);
@@ -793,7 +796,7 @@ function plan(m,c){
   }
   if(M>1)S.push({t:'Стягніть корпуси між собою',parts:[],items:[['Стяжка міжсекційна Ø5 (пакет 36 мм)',m.hw.tie,'hw']],act:['Виставте перший корпус за рівнем ніжками, присуньте наступний і вирівняйте передні краї та верх урівень.','Стисніть стінки стику двома струбцинами через картон.',...mods.slice(1).map((q,i)=>`${mc('БП',mods[i])} + ${mc('БЛ',q)}: 6 стяжок крізь отвори Ø5 на ${m.ties[mc('R',mods[i])].map(y=>Math.round(y-PL)).join(', ')} мм від низу стінки, по дві на рівень (спереду й ззаду).`),'Гільзу вставте з одного боку, гвинт закрутіть з іншого — викруткою, без шуруповерта.'],chk:'Стик без щілини, передні краї врівень (±0,5 мм), верх обох корпусів на одному рівні.'});
   S.push({t:'Вирівняйте й закріпіть до стіни',parts:[],items:[['Кутик кріплення до стіни',2*M,'con'],['Дюбель-шуруп 6×40',4*M,'con'],['Шуруп 4×16',4*M,'con']],act:['Виставте корпус за рівнем ніжками, з однаковими зазорами по боках ніші.',...(WL.WALLS[c.wallType]?[`Стіна: ${WL.WALLS[c.wallType].name.toLowerCase()}. Замість дюбель-шурупа 6×40 беріть: ${WL.WALLS[c.wallType].korp.toLowerCase()}.`]:[]),M>1?`Прикрутіть по 2 кутики до даху кожного корпусу (${mods.map(q=>mc('ДХ',q)).join(', ')}) і до стіни дюбель-шурупами.`:'Прикрутіть 2 кутики до ДХ і до стіни дюбель-шурупами.'],chk:'Корпус не хитається, верх рівний за рівнем.'});
-  S.push({t:'Цоколь',parts:m.plinth.map(z=>z.code),items:m.legFront?[['Кліпса цоколя',m.legFront,'con']]:[],act:[(m.legFront?`Защепніть ${m.legFront} кліпс на передні ніжки, вставте ${m.plinth.map(z=>z.code).join(', ')}.`:`Вставте ${m.plinth.map(z=>z.code).join(', ')} між боковинами; кліпс немає — кріплення узгоджене окремо.`)+(m.pj.length?' Кожен кінець на стику тримає своя ніжка з кліпсою; торці зведіть впритул.':'')+(kt?' Попереду цоколя лишається 5,2 см під нижню напрямну: не зсувайте його вперед.':c.toFloor?' Цоколь сховається за фасадами.':'')],chk:'Цоколь рівно по всій довжині.'});
+  S.push({t:'Цоколь',parts:m.plinth.map(z=>z.code),items:[...(m.legFront?[['Кліпса цоколя',m.legFront,'con']]:[]),...(m.hw.pc20?[['Кліпса цоколя PC20 (Italiana Ferramenta)',m.hw.pc20,'hw'],['Гвинт-тримач кліпси PC20 (Italiana Ferramenta)',m.hw.pc20,'hw']]:[])],act:[(m.hw.pc20?`Біля кожної боковини прикрутіть гвинт-тримач у внутрішній бік боковини за цоколем (місце — за кліпсою, примірявши цоколь), кліпсу PC20 закріпіть на тильному боці цоколя: разом ${m.hw.pc20} шт. `:'')+(m.legFront?`Защепніть ${m.legFront} кліпс на передні ніжки, вставте ${m.plinth.map(z=>z.code).join(', ')}.`:`Вставте ${m.plinth.map(z=>z.code).join(', ')} між боковинами, защепнувши кліпси PC20.`)+(m.pj.length?' Кожен кінець на стику тримає своя ніжка з кліпсою; торці зведіть впритул.':'')+(kt?' Попереду цоколя лишається 5,2 см під нижню напрямну: не зсувайте його вперед.':c.toFloor?' Цоколь сховається за фасадами.':'')],chk:'Цоколь рівно по всій довжині.'});
   m.sec.forEach((s,k)=>{if(!s.drw.length)return;const dr=s.drw.length,cd=j=>`С${k+1}-Ш${j}`;
     S.push({t:`Секція ${k+1}: шухляди`,parts:[`С${k+1}-ПСЛ`,`С${k+1}-ПСП`,...Array.from({length:dr},(_,j)=>[cd(j+1)+'-Б',cd(j+1)+'-ПЗ',cd(j+1)+'-ДН',cd(j+1)+'-Ф']).flat()],
       items:[['Шуруп 4×30',12+dr*4,'con'],['Напрямні кулькові 45 мм, '+s.nom+' мм, пара',dr,'hw'],['Шуруп 4×16',dr*12,'con'],['Конфірмат 7×50',dr*8,'hw'],['Цвях для ДВП 1,6×25',Math.ceil(dr*2*(s.nom+s.bw)/90),'con']],

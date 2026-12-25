@@ -27,6 +27,15 @@ describe('REKORD: краї (рев\'ю)', () => {
   it('одна секція: AXILO немає — кроків «Ніжки» й кліпс немає, звірка без помилок, попередження про цоколь', () => {
     const R = run({ nS: 1, nW: 600, secs: ['shelves'] }), r: any = R.r;
     expect(r.boxes.filter((b: any) => b.name === 'Ніжка').length).toBe(0); expect(R.errors).toEqual([]);
-    expect(r.warnings.join()).toMatch(/опор AXILO немає/);
+    expect(r.warnings.join()).toMatch(/кліпси PC20/);
+  });
+});
+describe('REKORD: кінці цоколя на кліпсах PC20 (Italiana Ferramenta)', () => {
+  for (const p of [{}, { nS: 1, nW: 600, secs: ['shelves'] }, { nW: 3600, nS: 6, secs: Array(6).fill('shelves') }]) it(`${JSON.stringify(p)}: кліпса й гвинт-тримач на кожну боковину до підлоги, у кроці «Цоколь» і з цінами каталогу`, () => {
+    const R = run(p), r: any = R.r, floor = r.boxes.filter((b: any) => /^Боковина/.test(b.name) && b.y < r.geometry.PL).length;
+    const q = (re: RegExp) => r.hardware.filter((h: any) => re.test(h.name)).reduce((a: number, h: any) => a + h.qty, 0);
+    expect(R.errors).toEqual([]); expect(q(/^Кліпса цоколя PC20/)).toBe(floor); expect(q(/^Гвинт-тримач кліпси PC20/)).toBe(floor);
+    expect(r.hardware.find((h: any) => /^Кліпса цоколя PC20/.test(h.name)).price).toBe(32.58); expect(r.hardware.find((h: any) => /^Гвинт-тримач кліпси PC20/.test(h.name)).price).toBe(18.9);
+    expect(r.warnings.join()).not.toMatch(/кріпити нічим|не тримає жодна кліпса/);
   });
 });
