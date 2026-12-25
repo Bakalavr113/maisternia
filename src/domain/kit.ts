@@ -20,6 +20,9 @@ export const KIND: Record<string, { name: string; dia: number | null; depth: num
   mount: { name: 'Кріплення товару', dia: null, depth: null, through: false, place: 'site', color: '#0b7285', src: 'за карткою монтажу' },
   led: { name: 'Кабель LED', dia: 10, depth: null, through: true, place: 'site', color: '#b88600', src: 'кабель LED' },
   sensor: { name: 'Датчик LED, передній торець', dia: 10, depth: 25, through: false, place: 'site', color: '#b88600', src: 'ІЧ-датчик' },
+  // REKORD Tech H100 (Italiana Ferramenta, лист Rekord Tech): торець Ø12×110, ключ S4 через Ø6–Ø8 зсередини
+  rek12: { name: 'Опора REKORD, торець', dia: 12, depth: 110, through: false, place: 'factory', color: '#5c636a', src: 'REKORD Tech H100' },
+  rekKey: { name: 'Отвір під ключ REKORD', dia: 8, depth: null, through: false, place: 'factory', color: '#5c636a', src: 'REKORD Tech H100' },
   push: { name: 'TIP-ON', dia: null, depth: null, through: false, place: 'site', color: '#c0398b', src: 'за шаблоном виробника' },
 };
 const near = (a: number, b: number) => Math.abs(a - b) < .6;
@@ -50,7 +53,7 @@ export function drill(r: any, handle: { type: string; cc: number } | null): { pi
     const codes = p.code ? [p.code] : /^Нерухома/.test(p.name) ? fixedOf(first) : labels.map(l => l.code).filter((c: string) => /^Проставка/.test(p.name) ? c.startsWith(`С${sec}-ПС`) : /бік/.test(p.name) ? new RegExp(`^С${sec}-Ш\\d+-Б$`).test(c) : /перед/.test(p.name) ? new RegExp(`^С${sec}-Ш\\d+-ПЗ$`).test(c) : false);
     const box = r.boxes.find((b: any) => b.code === p.code), base = box ? box.y : 0, used = new Set<string>(), key = p.code || codes[0] || 'Д' + i;
     let n = 0; const mk = (h: any[], edge: boolean): Hole => {
-      const kd = edge ? 'c5' : h[0], K = KIND[kd] || KIND.c7, u = edge ? h[0] : h[1], v = edge ? h[1] : h[2];
+      const kd = edge ? (typeof h[2] === 'string' ? h[2] : 'c5') : h[0], K = KIND[kd] || KIND.c7, u = edge ? h[0] : h[1], v = edge ? h[1] : h[2];
       const face: Face = edge ? (u < p.L / 2 ? 'end0' : 'end1') : /^ДХ/.test(p.code || '') ? 'bottom' : /^ДН/.test(p.code || '') ? 'top' : /^Ф\d/.test(p.code || '') ? (kd === 'handle' ? 'front' : 'back') : sideOf(r, p.code || '', h, base, used);
       return { id: `${key}-${String(++n).padStart(2, '0')}`, kind: kd, u, v, dia: K.dia, depth: K.depth, through: K.through, face, place: K.place, edge };
     };

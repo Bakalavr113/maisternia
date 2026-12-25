@@ -825,7 +825,20 @@ def validate(spec, r):
         bad = sorted({k["name"] for l in nl for k in solid if cross(l, k)})
         if bad:
             E.append("Ніжка заходить у " + ", ".join(bad).lower() + ": п'ята опори Ø78.")
-    used_hw = {"hinge", "hingeHalf", "slide", "push", "handle", "rail", "holder", "leg", "legPlate", "pin", "conf", "cap", "tie", "hingeInset", "hingeAlu", "glassFront", "glassShelf", "railPull", "pullShoes", "pullTrousers", "pullBasket", "lift", "mill"}
+    # торцеві опори REKORD Tech H100 (Italiana Ferramenta): по 2 у торець кожної боковини до підлоги; ключ S4 через Ø8 на 100 мм зсередини — мусить бути над дном
+    if r.get("config", {}).get("base") == "rekord" and r.get("config", {}).get("doors") != "3":
+        g = r["geometry"]; floor = [b for b in r["boxes"] if str(b["name"]).startswith("Боковина") and b["y"] < g["PL"]]
+        rq = sum(h["qty"] for h in r.get("hardware", []) if str(h["name"]).startswith("Опора торцева REKORD"))
+        if rq != 2 * len(floor):
+            E.append(f"Торцевих опор REKORD у кошторисі {rq}, а боковин до підлоги {len(floor)}: треба по 2 на кожну.")
+        for b in floor:
+            if b["y"] + 100 - 4 <= g["IZ"]:
+                E.append(f"{b['name']}: отвір під ключ REKORD на {b['y'] + 100} мм від підлоги не над дном (верх дна {g['IZ']} мм).")
+        for p in r.get("drill", []):
+            if str(p["name"]).startswith("Боковина") and any(str(b["name"]).startswith("Боковина") and b.get("code") == p.get("code") and b["y"] < g["PL"] for b in r["boxes"]):
+                if sum(1 for h in p.get("edge_holes", []) if len(h) > 2 and h[2] == "rek12") != 2:
+                    E.append(f"{p['name']}: у нижньому торці має бути 2 отвори Ø12 під REKORD.")
+    used_hw = {"hinge", "hingeHalf", "slide", "push", "handle", "rail", "holder", "leg", "legPlate", "rekord", "pin", "conf", "cap", "tie", "hingeInset", "hingeAlu", "glassFront", "glassShelf", "railPull", "pullShoes", "pullTrousers", "pullBasket", "lift", "mill"}
     dflt = [k for k in r.get("hardware_prices_default", []) if k in used_hw or k in ("iron", "pK") or k.startswith("sliding.")]
     if dflt:
         P.append("Ціни фурнітури взято з типових оцінок рушія (" + ", ".join(dflt) + "): задайте config.hwPrices з перевіреними цінами.")

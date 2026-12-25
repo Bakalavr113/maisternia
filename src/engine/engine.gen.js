@@ -395,7 +395,7 @@ const DECORS=[
   {id:'olive',name:'Оливковий',c:'#7a7c58',grain:false},
   {id:'oak',name:'Дуб світлий',c:'#ccb08c',grain:true},
   {id:'walnut',name:'Горіх',c:'#8a6a4f',grain:true}];
-const HW={hinge:[60,150,320],slide:[180,330,600],push:[120,260,700],handle:[60,150,400],hingeHalf:[80,190,380],rail:[150,220,450],holder:[20,40,90],leg:[30,45,90],legPlate:[45.18,45.18,45.18],pin:[2,4,8],tie:[8,12,20],iron:[5800,7200,7200],hingeInset:[90,200,380],hingeAlu:[180,250,380],glassFront:[4500,6000,8500],glassShelf:[350,420,520],railPull:[250,420,900],pullShoes:[2600,3200,4200],pullTrousers:[950,950,1900],pullBasket:[2723,2723,3500],lift:[1187,1776,3500],mill:[60,80,100],conf:[1.3,1.3,1.3],cap:[.5,.5,.5],misc:[250,300,400]};
+const HW={hinge:[60,150,320],slide:[180,330,600],push:[120,260,700],handle:[60,150,400],hingeHalf:[80,190,380],rail:[150,220,450],holder:[20,40,90],leg:[30,45,90],legPlate:[45.18,45.18,45.18],rekord:[126.24,126.24,126.24],pin:[2,4,8],tie:[8,12,20],iron:[5800,7200,7200],hingeInset:[90,200,380],hingeAlu:[180,250,380],glassFront:[4500,6000,8500],glassShelf:[350,420,520],railPull:[250,420,900],pullShoes:[2600,3200,4200],pullTrousers:[950,950,1900],pullBasket:[2723,2723,3500],lift:[1187,1776,3500],mill:[60,80,100],conf:[1.3,1.3,1.3],cap:[.5,.5,.5],misc:[250,300,400]};
 const TIERS={
   b:{name:'Бюджет',lvl:'0',pC:3000,pF:3000,sEdge:61.98,open:'handle',board:'Kronospan / Swiss Krono 18 мм',edge:'ПВХ 2 мм, звичайний клей',joint:'конфірмати з заглушками',slides:'кулькові телескопічні 45 мм (короб = внутр. ширина − 25 мм)',hinge:'GTV / Muller з доводчиком',back:'ДВП 3 мм на цвяхах'},
   m:{name:'Середній',lvl:'1',pC:3300,pF:3300,sEdge:69,open:'push',board:'Kronospan / Swiss Krono 18 мм',edge:'ПВХ 2 мм на ПУР-клеї',joint:'конфірмати із заглушками в тон (рафікси на видимих полицях — опція, присадку під них цей розрахунок не генерує)',slides:'кулькові повного висуву 45 мм з доводчиком (короб = внутр. ширина − 25 мм)',hinge:'Hettich / GTV без пружини + push-to-open',back:'HDF 3 мм у паз'},
@@ -480,7 +480,10 @@ function splitRun(x0,x1,cands,seams,use){
 const ceilOf=c=>{const q=c.sliding||{}, k=TOPRUN[q.system||'glatt']||TOPRUN.glatt;return Math.max(k===TOPRUN.glatt?k.ceil:0,q.ceilingGap!=null?+q.ceilingGap:k.ceil)};
 function build(c){
   const n=+c.nS, warn=[];
-  const KT0=c.doors==='3', F=!KT0&&c.top!=='free'&&c.topF>0?c.topF:0, SF=KT0||c.base==='sides';
+  const KT0=c.doors==='3', F=!KT0&&c.top!=='free'&&c.topF>0?c.topF:0, SF=KT0||c.base==='sides'||c.base==='rekord', REK=c.base==='rekord'&&!KT0;
+  // REKORD Tech H100 (Italiana Ferramenta, лист Rekord Tech): Ø12 у нижньому торці боковини глибиною 110; ключ S4 через Ø8 на висоті 100 зсередини;
+  // за 25 мм від переднього й заднього краю (налаштування кондуктора 25; 50 зайняте конфірматами дна)
+  const RK={key:100,dia:12,depth:110,v:25};
   const SFL=c.sideFill||{}, FREE=c.top==='free'&&!KT0, GB=+c.backGap||0, INSET=c.doors==='1'&&c.doorPos==='inset', INS=(INSET?20:0)+(c.led&&c.led.preset==='partitions'?20:0); // INS — додатковий відступ полиць углиб
   const W=c.nW-10-(+SFL.l||0)-(+SFL.r||0), H=(FREE?(+c.cabH||2200):c.nH-(KT0?ceilOf(c):F||10))-PL, KP=c.doors==='2', KTS=c.doors==='3'?TOPRUN[(c.sliding||{}).system||'glatt']||TOPRUN.glatt:null, DT=Math.min(c.nD-10-(+c.backGap||0),c.maxD||650), KG=KTS?KTS.geo(DT,T):null, D=KTS?KG.side:KP?DT:Math.min(c.nD-25-GB+(INSET?20:0),c.maxD||580), OFF=KTS?KG.rf:KP?SZONE:0, PD=D-OFF, RF=KTS?KG.rf:0, RB=KTS?KG.rb:0; // PD — глибина перегородок; у купе вони відступають на зону дверей
   const USE=SW-2*TRIM, sp=splitModules(c,n,W,USE), errs=[];
@@ -497,7 +500,7 @@ function build(c){
     if(c.topF>0)warn.push(`Фальшпанель зверху (${c.topF} мм) не враховано: над корпусом ходять ролики ${KTS.name}.`);
   }
   const boxes=[], parts=[], anims=[];
-  const hw={hingeFull:0,hingeHalf:0,hingeInset:0,hingeAlu:0,glassShelf:0,railPull:0,pullShoes:0,pullTrousers:0,pullBasket:0,lift:0,mill:0,push:0,handle:0,slide:0,rail:0,railMM:0,railCuts:[],holder:0,leg:0,legPlate:0,pin:0,conf:0,tie:0,iron:0};
+  const hw={hingeFull:0,hingeHalf:0,hingeInset:0,hingeAlu:0,glassShelf:0,railPull:0,pullShoes:0,pullTrousers:0,pullBasket:0,lift:0,mill:0,push:0,handle:0,slide:0,rail:0,railMM:0,railCuts:[],holder:0,leg:0,legPlate:0,rekord:0,pin:0,conf:0,tie:0,iron:0};
   const sec=Array.from({length:n},()=>({shelves:[],rails:[],dz:null,drw:[],bw:0}));
   const lab=[], SM=c.sidesF?'F':'C';
   const label=(code,name,L,Wd,mat,e,where,extra={})=>lab.push(Object.assign({code,name,L,W:Wd,mat,e,where},extra));
@@ -570,6 +573,7 @@ function build(c){
   for(const q of mods)for(let k=0;k<=q.n;k++){
     const oL=SF&&q.j===0, oR=SF&&q.j===M-1, cx=q.X+T/2+k*(S+T);
     const x=k===0?q.X+(oL?T+20:30):k===q.n?q.X+q.W-(oR?T+60:70):sx(q.a+k)-T/2-20;
+    if(REK&&((k===0&&oL)||(k===q.n&&oR))){hw.rekord+=2;continue} // біля боковини до підлоги — торцеві REKORD замість AXILO
     const fr=k>0&&k<q.n&&pj.some(v=>Math.abs(v-cx)<1)?[cx-70,cx+30]:[x];
     // опора Ø78 (п'ята AXILO 78 за кресленням Hafele, с. 11-45): осі там, де були, передня — впритул за цоколем
     for(const f of fr){box('Ніжка',f-19,0,PZ-LG,LG,PL,LG,'M',0,mc('НЖ',q));legN++;legFront++}
@@ -592,6 +596,8 @@ function build(c){
   }
   if(M>1)warn.push(`Шафу ${Math.round(W)} мм поділено на ${M} корпуси по ${sp.cnt.join(' + ')} секц.${c.modules!=null?' (задано в config.modules)':`: дах і дно одним шматком не влазять у лист (${USE} мм)`}; на стику дві стінки по 18 мм і стяжки.`);
   if(pj.length||fan.length>1)warn.push(`Видимі стики: ${[pj.length?`цоколь — ${pj.length}`:'',fan.length>1?`фальшпанель — ${fan.length-1}`:''].filter(Boolean).join(', ')}. Покажіть їх замовнику до порізки.`);
+  if(REK&&plinth.length)warn.push('Цоколь на торцевих опорах REKORD: кліпси тримають його лише на внутрішніх опорах AXILO, а кінці біля боковин кріпити нічим — кліпса Italiana Ferramenta під REKORD у каталозі ВіЯру не знайдена. Узгодьте кріплення кінців цоколя (наприклад, кутиками до боковин) до замовлення.');
+  if(REK)for(const d of sideDefs)if(d.y<PL&&d.y+RK.key-4<=IZ)errs.push(`${d.nm}: отвір під ключ REKORD на ${d.y+RK.key} мм від підлоги закритий дном (верх дна ${IZ} мм) — опору не відрегулювати.`);
   hw.leg+=legN; hw.legPlate+=legN; // опора AXILO 78 (637.76.352) — лише п'ята зі штоком, ставиться в монтажну пластину 637.76.333: каталог Hafele, с. 11-45
   const antY=Hi>1700?Hi-450-T:Hi;
   let fixedSh=0, adjSh=0;const glassShelves=[], glassDoors=[], fillers=[];
@@ -804,7 +810,7 @@ function build(c){
     if(h>USE)errs.push(`Добірна планка ${nm} ${Math.round(h)} мм довша за лист (${USE} мм).`);
     box('Планка добірна',k==='l'?-w-5:W,10,-T,w+5,h,T,'F',0,code);part('Планка добірна',h,w+20,'F',[2,0,0,0]);label(code,'Планка добірна '+nm,h,w+20,'F',[2,0,0,0],`між шафою і стіною; +20 мм на підгонку`);fillers.push({code,w,h})}
   const legEdge=-PZ; // передній край п'яти від переднього краю дна (п'ята впритул за цоколем)
-  const m={legEdge,INS,OFS,INSET,FREE,GB,PL,backs,glassShelves,glassDoors,fillers,RF,RB,RISE,kt,KTS,KP,OFF,PD,kupe,W,H,D,S,Hi,n,SD,IZ,antY,boxes,parts,anims,hw,warn,errs,mods,M,sx,mc,mt,isP,seams,plinth,pj,fan,legFront,sideDefs,sec,doors,lab,push:c.doors==='1'&&c.open==='push'};
+  const m={REK,RK,legEdge,INS,OFS,INSET,FREE,GB,PL,backs,glassShelves,glassDoors,fillers,RF,RB,RISE,kt,KTS,KP,OFF,PD,kupe,W,H,D,S,Hi,n,SD,IZ,antY,boxes,parts,anims,hw,warn,errs,mods,M,sx,mc,mt,isP,seams,plinth,pj,fan,legFront,sideDefs,sec,doors,lab,push:c.doors==='1'&&c.open==='push'};
   m.SF=SF;m.F=F;m.liftH=SF?sH:H;m.sideGap=SF?10:PL;
   m.dp=drillPlan(m);
   hw.conf=m.dp.conf;hw.tie=m.dp.tie;
@@ -884,7 +890,9 @@ function drillPlan(m){
     for(const y of plates[id]||[])for(const dz of [-16,16])h.push(['plate',y-base+dz,INSET?37+T+2:37]);
     for(const y of pushes[id]||[])h.push(['push',y-base,30]);
     for(const y of ties[id]||[])for(const v of tieV)h.push(['tie',y-base,v]);
-    const edge=isSide?[]:[...JP.map(v=>[0,v]),...JP.map(v=>[len,v])];
+    const W0=isSide?D+ex:PD, rk=isSide&&m.REK&&base<m.PL; // боковина до підлоги
+    if(rk)for(const v of [m.RK.v,W0-m.RK.v])h.push(['rekKey',m.RK.key,v]);
+    const edge=isSide?(rk?[m.RK.v,W0-m.RK.v].map(v=>[0,v,'rek12']):[]):[...JP.map(v=>[0,v]),...JP.map(v=>[len,v])];
     return {name,code:id[0]==='P'?'ПР'+id.slice(1):(id[0]==='L'?'БЛ':'БП')+id.slice(1),qty:1,L:len,W:isSide?D+ex:PD,h,edge,uName:'від низу',vName:'від переднього краю'};
   };
   for(const q of mods){
@@ -1071,6 +1079,7 @@ function estimate(c,m){
     ['Полицетримач',Math.ceil(hw.pin*1.1),pr('pin')],
     ['Ніжка регульована',hw.leg,pr('leg')],
     ['Монтажна пластина опори (Hafele 637.76.333)',hw.legPlate,pr('legPlate')],
+    ['Опора торцева REKORD Tech H100 (Italiana Ferramenta)',hw.rekord,pr('rekord')],
     ...(hw.iron?[['Прасувальна дошка висувна Häfele Ironfix 568.60.780 (монтажна ширина 520 мм)',hw.iron,pr('iron')]]:[]),
     ...(hw.tie?[['Стяжка міжсекційна Ø5 під пакет 36 мм (Hettich VHS 79660 або аналог)',hw.tie,pr('tie')]]:[])].filter(r=>r[1]>0);
   const hwSum=hwRows.reduce((a,r)=>a+r[1]*r[2],0);
@@ -1149,6 +1158,8 @@ function plan(m,c){
   for(const q of mods){
     const X=M>1?`Корпус ${q.j+1}. `:'', cL=mc('БЛ',q), dx=mc('ДХ',q), dn=mc('ДН',q), nz=mc('НЖ',q);
     const legs=m.boxes.filter(b=>b.code===nz).length;
+    const rkN=m.REK?2*((q.j===0?1:0)+(q.j===M-1?1:0)):0;
+    if(rkN)S.push({t:X+'Торцеві опори в боковини',parts:[cL,mc('БП',q)].filter((_,i)=>i?q.j===M-1:q.j===0),items:[['Опора торцева REKORD Tech H100 (Italiana Ferramenta)',rkN,'hw']],act:[`Вставте ${rkN} опори REKORD в отвори Ø12 у нижніх торцях боковин (за ${m.RK.v} мм від переднього й заднього краю), до упору. Регулюють уже на місці ключем S4 через отвір Ø8 зсередини, над дном.`],chk:'Опори сидять в отворах до упору, п\'ята вниз.'});
     S.push({t:X+'Зберіть основу: ліва стінка, дах і дно',parts:[cL,dx,dn],items:[['Конфірмат 7×50',6,'hw']],act:[kt?`Збираємо лицем догори: ${cL}, ${dx} і ${dn} стоять на задніх торцях, на картоні. Ззаду все врівень, спереду — ні: ${bigC?`${bigC} довша за другу боковину на ${mm(kt.side_big-kt.side)} мм, `:''}дах коротший за меншу боковину на ${mm(kt.rf)} мм, дно — на ${mm(kt.rb)} мм.`:`Збираємо лицем донизу на картоні: ${cL}, ${dx} і ${dn} стоять на передній крайці, задні торці вгорі.`,`Притисніть ${dx} і ${dn} торцями з отворами Ø5 до внутрішнього боку ${cL}.`,`Збоку, крізь ${cL}, закрутіть по 3 конфірмати в ${dx} і в ${dn}. Другий тримає деталі.`],chk:'Кути 90°: перевірте кутником.'});
     for(let k=q.a;k<=q.b;k++){
       const fx=L.filter(l=>l.sec===k&&l.fixed), right=rc(k), left=lc(k);

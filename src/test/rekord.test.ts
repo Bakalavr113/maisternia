@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { calc, newItem } from '../domain/calc'; import { SEED } from '../domain/catalog'; import { spots } from '../domain/place3d';
+// REKORD Tech H100 (Italiana Ferramenta, лист Rekord Tech): Ø12 у нижньому торці боковини глибиною 110, ключ S4 через Ø6–Ø8 на висоті 100 зсередини.
+const run = (p: object = {}) => calc(newItem('shafa', 1, { base: 'rekord', ...p } as any), SEED);
+describe('боковини на торцевих опорах REKORD', () => {
+  it('по 2 опори на кожну боковину до підлоги, ціна з каталогу; біля боковин AXILO немає', () => {
+    const R = run(), r: any = R.r, s: any = calc(newItem('shafa', 1, { base: 'sides' } as any), SEED).r, row = r.hardware.find((h: any) => /^Опора торцева REKORD/.test(h.name));
+    expect(R.errors).toEqual([]); expect(row.qty).toBe(4); expect(row.price).toBe(126.24);
+    const legs = (x: any) => x.boxes.filter((b: any) => b.name === 'Ніжка').length; expect(legs(r)).toBe(legs(s) - 4);
+  });
+  it('отвори: Ø12 у нижньому торці за 25 мм від країв, ключ на 100 мм зсередини — над дном, канал минає конфірмати', () => {
+    const r: any = run().r, P = r.drill.filter((p: any) => /^Боковина/.test(p.name)); expect(P.length).toBe(2);
+    for (const p of P) {
+      expect(p.edge_holes.filter((h: any) => h[2] === 'rek12').map((h: any) => [h[0], h[1]])).toEqual([[0, 25], [0, p.W - 25]]);
+      expect(p.holes.filter((h: any) => h[0] === 'rekKey').map((h: any) => [h[1], h[2]])).toEqual([[100, 25], [100, p.W - 25]]);
+      for (const c of p.holes.filter((h: any) => h[0] === 'c7' && h[1] < 110 + 3.5)) for (const v of [25, p.W - 25]) expect(Math.abs(c[2] - v)).toBeGreaterThan(6 + 3.5);
+      const side = r.boxes.find((b: any) => b.code === p.code); expect(side.y + 100 - 4).toBeGreaterThan(r.geometry.IZ);
+    }
+  });
+  it('у 3D опора — вертикальний отвір у торці внизу боковини', () => {
+    const R = run(), q = R.drill.pieces.find(p => p.codes.includes('БЛ'))!, b: any = R.r.boxes.find((x: any) => x.code === 'БЛ');
+    const S = spots(q, { ...b, code: 'БЛ' } as any).filter(s => s.hole.kind === 'rek12'); expect(S.length).toBe(2);
+    for (const s of S) { expect(s.axis).toBe('y'); expect(s.y).toBeLessThan(b.y + 110) }
+  });
+});
