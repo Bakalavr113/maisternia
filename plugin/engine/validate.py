@@ -832,8 +832,14 @@ def validate(spec, r):
         if rq != 2 * len(floor):
             E.append(f"Торцевих опор REKORD у кошторисі {rq}, а боковин до підлоги {len(floor)}: треба по 2 на кожну.")
         for b in floor:
-            if b["y"] + 100 - 4 <= g["IZ"]:
-                E.append(f"{b['name']}: отвір під ключ REKORD на {b['y'] + 100} мм від підлоги не над дном (верх дна {g['IZ']} мм).")
+            dp = next((p for p in r.get("drill", []) if p.get("code") == b.get("code")), None)
+            keys = [h for h in (dp or {}).get("holes", []) if h[0] == "rekKey"]
+            if len(keys) != 2:
+                E.append(f"{b['name']}: має бути 2 отвори під ключ REKORD зсередини, а є {len(keys)}.")
+            for h in keys:
+                low = b["y"] + h[1] - 8 / 2  # Ø8 під ключ S4 (лист Rekord Tech)
+                if low <= g["IZ"]:
+                    E.append(f"{b['name']}: отвір під ключ REKORD (низ на {low:g} мм від підлоги) не над дном (верх дна {g['IZ']} мм) — опору не відрегулювати.")
         for p in r.get("drill", []):
             if str(p["name"]).startswith("Боковина") and any(str(b["name"]).startswith("Боковина") and b.get("code") == p.get("code") and b["y"] < g["PL"] for b in r["boxes"]):
                 if sum(1 for h in p.get("edge_holes", []) if len(h) > 2 and h[2] == "rek12") != 2:

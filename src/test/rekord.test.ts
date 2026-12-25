@@ -23,3 +23,10 @@ describe('боковини на торцевих опорах REKORD', () => {
     for (const s of S) { expect(s.axis).toBe('y'); expect(s.y).toBeLessThan(b.y + 110) }
   });
 });
+describe('REKORD: краї (рев\'ю)', () => {
+  it('одна секція: AXILO немає — кроків «Ніжки» й кліпс немає, звірка без помилок, попередження про цоколь', () => {
+    const R = run({ nS: 1, nW: 600, secs: ['shelves'] }), r: any = R.r;
+    expect(r.boxes.filter((b: any) => b.name === 'Ніжка').length).toBe(0); expect(R.errors).toEqual([]);
+    expect(r.warnings.join()).toMatch(/опор AXILO немає/);
+  });
+});

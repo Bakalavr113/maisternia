@@ -22,7 +22,7 @@ export const KIND: Record<string, { name: string; dia: number | null; depth: num
   sensor: { name: 'Датчик LED, передній торець', dia: 10, depth: 25, through: false, place: 'site', color: '#b88600', src: 'ІЧ-датчик' },
   // REKORD Tech H100 (Italiana Ferramenta, лист Rekord Tech): торець Ø12×110, ключ S4 через Ø6–Ø8 зсередини
   rek12: { name: 'Опора REKORD, торець', dia: 12, depth: 110, through: false, place: 'factory', color: '#5c636a', src: 'REKORD Tech H100' },
-  rekKey: { name: 'Отвір під ключ REKORD', dia: 8, depth: null, through: false, place: 'factory', color: '#5c636a', src: 'REKORD Tech H100' },
+  rekKey: { name: 'Отвір під ключ REKORD', dia: 8, depth: 9 /* до осі каналу Ø12 посередині плити 18 мм */, through: false, place: 'factory', color: '#5c636a', src: 'REKORD Tech H100' },
   push: { name: 'TIP-ON', dia: null, depth: null, through: false, place: 'site', color: '#c0398b', src: 'за шаблоном виробника' },
 };
 const near = (a: number, b: number) => Math.abs(a - b) < .6;
@@ -77,7 +77,7 @@ export function drill(r: any, handle: { type: string; cc: number } | null): { pi
   // перетин отворів на одній плиті
   for (const p of pieces) { const H = p.holes.filter(h => !h.edge && h.dia && h.kind !== 'sensor'); for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++) { const a = H[i], b = H[j]; if (a.face !== b.face && a.face !== 'face' && b.face !== 'face' && (a.depth || 99) + (b.depth || 99) < 18) continue; const d = Math.hypot(a.u - b.u, a.v - b.v); if (d < .1 && a.kind === b.kind) { if (a.face !== b.face && !a.through) errors.push(`${p.code}: отвори ${a.id} і ${b.id} з двох боків навпроти, разом ${(a.depth || 0) + (b.depth || 0)} мм у плиті 18 мм`); continue } if (d < (a.dia! + b.dia!) / 2 + 1) errors.push(`${p.code}: отвори ${a.id} (${KIND[a.kind].name.toLowerCase()}) і ${b.id} (${KIND[b.kind].name.toLowerCase()}) перетинаються${a.kind === 'pin' && b.kind === 'pin' ? ': полиці сусідніх секцій різняться на кілька міліметрів, вирівняйте їх або розведіть щонайменше на 10 мм' : ''}`) } }
   // отвір у площині проти конфірмата, що йде з торця посередині товщини: між стінками має лишитись 3 мм
-  for (const p of pieces) for (const e of p.holes.filter(h => h.edge)) for (const h of p.holes) { if (h.edge || !h.dia || h.kind === 'sensor' || (!h.through && (h.depth || 0) <= 6)) continue; const deep = e.u < p.L / 2 ? h.u - h.dia / 2 : p.L - h.u - h.dia / 2; if (deep < (e.depth || 35) + 1 && Math.abs(h.v - e.v) < h.dia / 2 + 3.5 + 3) errors.push(`${p.code}: отвір ${h.id} (${KIND[h.kind].name.toLowerCase()}) зачіпає конфірмат ${e.id} у торці`) }
+  for (const p of pieces) for (const e of p.holes.filter(h => h.edge)) for (const h of p.holes) { if (h.edge || !h.dia || h.kind === 'sensor' || (h.kind === 'rekKey' && e.kind === 'rek12') || (!h.through && (h.depth || 0) <= 6)) continue; const deep = e.u < p.L / 2 ? h.u - h.dia / 2 : p.L - h.u - h.dia / 2; if (deep < (e.depth || 35) + 1 && Math.abs(h.v - e.v) < h.dia / 2 + (e.kind === 'rek12' ? 6 : 3.5) + 3) errors.push(`${p.code}: отвір ${h.id} (${KIND[h.kind].name.toLowerCase()}) зачіпає ${e.kind === 'rek12' ? 'канал опори REKORD' : 'конфірмат'} ${e.id} у торці`) }
   return { pieces, errors: [...new Set(errors)], warnings };
 }
 /** Точки кріплення товару з картки → отвори на потрібній боковині чи перегородці. */
