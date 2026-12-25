@@ -19,4 +19,8 @@ describe('ніжки з каталогу', () => {
   });
   it('стик цоколя: дві ніжки під ним, обидві з пластинами', () => { const r = calc(newItem('shafa', 1, { base: 'legs', ...JOINT } as any), SEED).r, F = r.boxes.filter((b: any) => b.name === 'Ніжка' && b.z > -300); expect(F.length).toBeGreaterThan(5) });
   it('широка шафа: кілька корпусів і ніжки під кожним', () => { const r = calc(newItem('shafa', 1, { nW: 3600, nS: 5 } as any), SEED).r; expect(r.geometry.modules.length).toBeGreaterThan(1) });
+  it('кліпса цоколя — ціна з каталогу ВіЯру (637.38.054), кількість — передні ніжки', () => {
+    const r: any = calc(newItem('shafa', 1), SEED).r, c = r.consumables.find((x: any) => /^Кліпса цоколя/.test(x.name)), F = r.boxes.filter((b: any) => b.name === 'Ніжка' && b.z > -300).length;
+    expect(c.price).toBe(25.26); expect(c.qty).toBe(F);
+  });
 });

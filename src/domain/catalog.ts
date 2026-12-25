@@ -93,6 +93,7 @@ const base = f('other', [
   { code: 'holder', sub: 'Штанги', brand: 'ВіЯр', name: 'Тримач овальної штанги торцевий, нікель (52786)', price: 2.4, checked: '2026-12-16', url: 'furnitura-garderobnyh-system/' },
   { code: 'leg', sub: 'Ніжки', brand: 'Hafele', name: 'Опора AXILO 78, регулювання 80 мм (637.76.352)', price: 45.18, checked: '2026-12-23', url: 'opora_kukhonnaya_axilo_78_s_regulirovkoy_80mm_637_76_352/' },
   { code: 'legPlate', sub: 'Ніжки', brand: 'Hafele', name: 'Монтажна пластина AXILO 78 під шуруп (637.76.333)', price: 45.18, checked: '2026-12-23', url: 'montazhnaya_plastina_axilo_78_plastik_chernyy_pod_shurup_hafele_637_76_333/' },
+  { code: 'clip', sub: 'Ніжки', brand: 'Hafele', name: 'Кліпса цоколя AXILO під шуруп (637.38.054)', price: 25.26, checked: '2026-12-25', url: 'klipsy_dlya_tsokolya_axilo_pod_shurup_plastik_belyy_hafele_637_38_054/' },
   { code: 'screw16', sub: 'Шурупи', brand: 'ВіЯр', name: 'Саморіз 4,0×16, цинк (190064)', price: .23, checked: '2026-11-23', url: 'samorizi-otsinkovani-4-0-kh-16-mm-n/' },
   { code: 'screw30', sub: 'Шурупи', brand: 'ВіЯр', name: 'Саморіз 4,0×30, цинк (79056)', price: .42, url: 'samorezy_4_0kh30mm_otsinkovannye/' },
 ]);

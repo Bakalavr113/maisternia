@@ -1100,7 +1100,8 @@ function estimate(c,m){
   const price=cost*c.coef, asm=price*c.asm/100, profit=price-cost-asm;
   return {sC,sF,sH,sK,kp,an,rows,hwRows,conRows,cost,price,asm,profit,dC,dF,sameDecor,hwDefault:[...hwDef]};
 }
-const CONP={'Шуруп 4×16':.4,'Шуруп 4×30':.6,'Цвях для ДВП 1,6×25':.15,'Кліпса цоколя':15,'Кутик кріплення до стіни':20,'Дюбель-шуруп 6×40':4,'Відбійник самоклейний':2};
+// Кліпса цоколя — Hafele AXILO 637.38.054, ВіЯр 25,26 ₴/шт (сторінка товару, 25.12.2026); програма бере ціну з каталогу
+const CONP={'Шуруп 4×16':.4,'Шуруп 4×30':.6,'Цвях для ДВП 1,6×25':.15,'Кліпса цоколя':25.26,'Кутик кріплення до стіни':20,'Дюбель-шуруп 6×40':4,'Відбійник самоклейний':2};
 function consumables(m){
   const agg={};
   for(const st of plan(m,cfg))for(const it of st.items)if(it[2]==='con')agg[it[0]]=(agg[it[0]]||0)+it[1];
